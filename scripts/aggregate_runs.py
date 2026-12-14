@@ -27,10 +27,78 @@ def load(results: Path) -> dict[int, dict[str, Any]]:
         if len(years) != 1:
             continue
         manifest["_dir"] = path.parent.name
+        check = path.parent / "crosscheck_summary.json"
+        manifest["_crosscheck"] = json.loads(check.read_text()) if check.exists() else None
         current = by_year.get(years[0])
         if current is None or manifest["run"]["started_at"] > current["run"]["started_at"]:
             by_year[years[0]] = manifest
     return by_year
+
+
+def combine_training(by_year: dict[int, dict[str, Any]]) -> dict[str, Any] | None:
+    """Add up the training layer over years. Normalisation uses the train split only."""
+    parts = [m["content"].get("training") for m in by_year.values()]
+    parts = [t for t in parts if t]
+    if not parts:
+        return None
+    moments: dict[str, list[float]] = {}
+    for t in parts:
+        for name, (count, total, squares) in t["moments"].items():
+            m = moments.setdefault(name, [0, 0.0, 0.0])
+            m[0] += count
+            m[1] += total
+            m[2] += squares
+    stats = {}
+    for name, (count, total, squares) in moments.items():
+        mean = total / count if count else float("nan")
+        var = max(squares / count - mean * mean, 0.0) if count else float("nan")
+        stats[name] = {"count": int(count), "mean": mean, "std": var**0.5}
+    return {
+        "years": len(parts),
+        "window_hours": parts[0]["window_hours"],
+        "windows_possible": sum(t["windows_possible"] for t in parts),
+        "windows_kept": sum(t["windows_kept"] for t in parts),
+        "samples": {s: sum(t["samples"][s] for t in parts) for s in parts[0]["samples"]},
+        "output_bytes": sum(t["output_bytes"] for t in parts),
+        "normalisation": stats,
+    }
+
+
+def combine_crosscheck(by_year: dict[int, dict[str, Any]]) -> dict[str, Any] | None:
+    """Day-weighted agreement with GHCN-Daily, per decade and overall."""
+
+    def empty(label: str) -> dict[str, Any]:
+        blank = {"days": 0, "sum": 0.0, "within_days": 0.0}
+        return {"label": label, "stations_max": 0, "TMAX": dict(blank), "TMIN": dict(blank)}
+
+    groups: dict[str, dict[str, Any]] = {}
+    for year, m in sorted(by_year.items()):
+        check = m.get("_crosscheck")
+        if not check:
+            continue
+        for label in (f"{year // 10 * 10}s", "All years"):
+            g = groups.setdefault(label, empty(label))
+            g["stations_max"] = max(g["stations_max"], check["stations_compared"])
+            for name in ("TMAX", "TMIN"):
+                e = check["elements"][name]
+                days = e["days_compared"]
+                if days:
+                    g[name]["days"] += days
+                    g[name]["sum"] += e["mean_difference_c"] * days
+                    g[name]["within_days"] += e["share_within_1c"] * days
+    if not groups:
+        return None
+    for g in groups.values():
+        for name in ("TMAX", "TMIN"):
+            e = g[name]
+            days = e["days"]
+            g[name] = {
+                "days": days,
+                "mean": e["sum"] / days if days else float("nan"),
+                "within": e["within_days"] / days if days else float("nan"),
+            }
+    overall = groups.pop("All years")
+    return {"decades": list(groups.values()), "all": overall}
 
 
 def main() -> None:
@@ -68,6 +136,9 @@ def main() -> None:
             }  # fmt: skip
         )
 
+    training = combine_training(by_year)
+    crosscheck = combine_crosscheck(by_year)
+
     ok = totals["rows_in"] == (
         totals["rows_out"] + totals["rows_extra_reports"] + totals["rows_summary"]
         + totals["rows_dead"]
@@ -103,6 +174,25 @@ def main() -> None:
             f"| {name} | {c['present']:,} | {c['provider_suspect']:,} | {c['out_of_range']:,} "
             f"| {c['spike']:,} | {c['flatline']:,} | {c['malformed']:,} |"
         )
+    if training:
+        n = training["samples"]
+        print("\n| Training layer | Value |\n| --- | --- |")
+        print(f"| Years with samples | {training['years']} |")
+        print(
+            f"| Samples kept | {training['windows_kept']:,} of {training['windows_possible']:,} |"
+        )
+        print(f"| Train, validation, test | {n['train']:,}, {n['validation']:,}, {n['test']:,} |")
+        print(f"| Size | {training['output_bytes'] / 1e9:,.2f} GB |")
+    if crosscheck:
+        print("\n| Decade | Stations | Days compared | Max: mean diff | Max: within 1 C "
+              "| Min: mean diff | Min: within 1 C |")  # fmt: skip
+        print("| --- | --- | --- | --- | --- | --- | --- |")
+        for row in [*crosscheck["decades"], crosscheck["all"]]:
+            print(
+                f"| {row['label']} | {row['stations_max']:,} | {row['TMAX']['days']:,} "
+                f"| {row['TMAX']['mean']:+.2f} | {row['TMAX']['within']:.0%} "
+                f"| {row['TMIN']['mean']:+.2f} | {row['TMIN']['within']:.0%} |"
+            )
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(
@@ -114,6 +204,8 @@ def main() -> None:
                     "flags": flags,
                     "years": per_year,
                     "missing_years": missing,
+                    "training": training,
+                    "crosscheck": crosscheck,
                 },
                 indent=1,
             )  # fmt: skip
