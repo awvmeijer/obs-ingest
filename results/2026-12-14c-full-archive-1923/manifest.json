@@ -1,0 +1,717 @@
+{
+ "content": {
+  "buckets_per_year": 64,
+  "code_commit": "bcd15d4bf161e46f9729d49930cdff885b23d06b",
+  "code_version": "0.1.0",
+  "flags": {
+   "ceiling_m": {
+    "flatline": 0,
+    "malformed": 0,
+    "out_of_range": 0,
+    "present": 0,
+    "provider_suspect": 0,
+    "spike": 0
+   },
+   "dewpoint_c": {
+    "flatline": 0,
+    "malformed": 0,
+    "out_of_range": 0,
+    "present": 0,
+    "provider_suspect": 0,
+    "spike": 0
+   },
+   "precip_mm": {
+    "flatline": 0,
+    "malformed": 0,
+    "out_of_range": 0,
+    "present": 0,
+    "provider_suspect": 0,
+    "spike": 0
+   },
+   "slp_hpa": {
+    "flatline": 0,
+    "malformed": 0,
+    "out_of_range": 0,
+    "present": 7543,
+    "provider_suspect": 5,
+    "spike": 0
+   },
+   "temp_c": {
+    "flatline": 0,
+    "malformed": 0,
+    "out_of_range": 0,
+    "present": 7657,
+    "provider_suspect": 0,
+    "spike": 0
+   },
+   "visibility_m": {
+    "flatline": 0,
+    "malformed": 0,
+    "out_of_range": 0,
+    "present": 7657,
+    "provider_suspect": 0,
+    "spike": 0
+   },
+   "wind_dir_deg": {
+    "flatline": 0,
+    "malformed": 0,
+    "out_of_range": 0,
+    "present": 6064,
+    "provider_suspect": 0,
+    "spike": 0
+   },
+   "wind_speed_ms": {
+    "flatline": 0,
+    "malformed": 0,
+    "out_of_range": 0,
+    "present": 7656,
+    "provider_suspect": 0,
+    "spike": 0
+   }
+  },
+  "partitions": [
+   {
+    "bucket": 11,
+    "bytes_in": 248776,
+    "files_in": 1,
+    "flags": {
+     "ceiling_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "dewpoint_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "precip_mm": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "slp_hpa": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1090,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "temp_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1095,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "visibility_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1095,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_dir_deg": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 563,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_speed_ms": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1095,
+      "provider_suspect": 0,
+      "spike": 0
+     }
+    },
+    "inputs": [
+     [
+      "1923/02935099999.csv",
+      "ea524e2b2645c1cf0dcba204f275cac6"
+     ]
+    ],
+    "output": "/mnt/out/analysis/year=1923/bucket=011.parquet",
+    "output_bytes": 19043,
+    "output_sha256": "9f63c2c1f7ed5a3b468a0ef9cfd564656dfd62098222b468f4c290b7325e16fd",
+    "rows_dead": 0,
+    "rows_extra_reports": 0,
+    "rows_in": 1095,
+    "rows_out": 1095,
+    "rows_summary": 0,
+    "stations": 1,
+    "year": 1923
+   },
+   {
+    "bucket": 21,
+    "bytes_in": 254164,
+    "files_in": 1,
+    "flags": {
+     "ceiling_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "dewpoint_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "precip_mm": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "slp_hpa": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1093,
+      "provider_suspect": 3,
+      "spike": 0
+     },
+     "temp_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1093,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "visibility_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1093,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_dir_deg": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 971,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_speed_ms": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1092,
+      "provider_suspect": 0,
+      "spike": 0
+     }
+    },
+    "inputs": [
+     [
+      "1923/02836099999.csv",
+      "eccc8d7b6c247dd2c7a6c071ede17940"
+     ]
+    ],
+    "output": "/mnt/out/analysis/year=1923/bucket=021.parquet",
+    "output_bytes": 19426,
+    "output_sha256": "d3e17466d9bda6e04c85c6207318e73f566850eaf955c7c114dcf84f7ce47eaf",
+    "rows_dead": 0,
+    "rows_extra_reports": 0,
+    "rows_in": 1093,
+    "rows_out": 1093,
+    "rows_summary": 0,
+    "stations": 1,
+    "year": 1923
+   },
+   {
+    "bucket": 22,
+    "bytes_in": 253314,
+    "files_in": 1,
+    "flags": {
+     "ceiling_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "dewpoint_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "precip_mm": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "slp_hpa": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1087,
+      "provider_suspect": 2,
+      "spike": 0
+     },
+     "temp_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1091,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "visibility_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1091,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_dir_deg": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 822,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_speed_ms": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1091,
+      "provider_suspect": 0,
+      "spike": 0
+     }
+    },
+    "inputs": [
+     [
+      "1923/02970099999.csv",
+      "76a2a4f27a433c0256b8e6c9587a81d1"
+     ]
+    ],
+    "output": "/mnt/out/analysis/year=1923/bucket=022.parquet",
+    "output_bytes": 19252,
+    "output_sha256": "43eea4644dba4701e100c52cb55d88245ca955574281322da2dcc1ecfe39e502",
+    "rows_dead": 0,
+    "rows_extra_reports": 0,
+    "rows_in": 1091,
+    "rows_out": 1091,
+    "rows_summary": 0,
+    "stations": 1,
+    "year": 1923
+   },
+   {
+    "bucket": 36,
+    "bytes_in": 255085,
+    "files_in": 1,
+    "flags": {
+     "ceiling_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "dewpoint_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "precip_mm": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "slp_hpa": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1094,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "temp_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1095,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "visibility_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1095,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_dir_deg": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 843,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_speed_ms": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1095,
+      "provider_suspect": 0,
+      "spike": 0
+     }
+    },
+    "inputs": [
+     [
+      "1923/22802099999.csv",
+      "066bc5de85f1e1f63a494fdbf537bbbe"
+     ]
+    ],
+    "output": "/mnt/out/analysis/year=1923/bucket=036.parquet",
+    "output_bytes": 19298,
+    "output_sha256": "628d831367a873bfdd4944d2fa729f157e180bba8899996247ef973960064d69",
+    "rows_dead": 0,
+    "rows_extra_reports": 0,
+    "rows_in": 1095,
+    "rows_out": 1095,
+    "rows_summary": 0,
+    "stations": 1,
+    "year": 1923
+   },
+   {
+    "bucket": 37,
+    "bytes_in": 246954,
+    "files_in": 1,
+    "flags": {
+     "ceiling_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "dewpoint_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "precip_mm": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "slp_hpa": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 998,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "temp_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1093,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "visibility_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1093,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_dir_deg": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 956,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_speed_ms": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1093,
+      "provider_suspect": 0,
+      "spike": 0
+     }
+    },
+    "inputs": [
+     [
+      "1923/02911099999.csv",
+      "1bb493e09c85c295c581871bd5fc5cd8"
+     ]
+    ],
+    "output": "/mnt/out/analysis/year=1923/bucket=037.parquet",
+    "output_bytes": 19452,
+    "output_sha256": "af6ca9fb7aacffdf98a6c4877b07533483742306cd3c8a1d28f98bdae66235bd",
+    "rows_dead": 0,
+    "rows_extra_reports": 0,
+    "rows_in": 1093,
+    "rows_out": 1093,
+    "rows_summary": 0,
+    "stations": 1,
+    "year": 1923
+   },
+   {
+    "bucket": 41,
+    "bytes_in": 252145,
+    "files_in": 1,
+    "flags": {
+     "ceiling_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "dewpoint_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "precip_mm": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "slp_hpa": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1091,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "temp_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1095,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "visibility_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1095,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_dir_deg": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 831,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_speed_ms": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1095,
+      "provider_suspect": 0,
+      "spike": 0
+     }
+    },
+    "inputs": [
+     [
+      "1923/02897099999.csv",
+      "4aee1c33878893ef8affb0f73ab28db5"
+     ]
+    ],
+    "output": "/mnt/out/analysis/year=1923/bucket=041.parquet",
+    "output_bytes": 19178,
+    "output_sha256": "d3160bb9c4dfd092362686a82909f7461cc5f487cc089899a57a3798b522d239",
+    "rows_dead": 0,
+    "rows_extra_reports": 0,
+    "rows_in": 1095,
+    "rows_out": 1095,
+    "rows_summary": 0,
+    "stations": 1,
+    "year": 1923
+   },
+   {
+    "bucket": 49,
+    "bytes_in": 260710,
+    "files_in": 1,
+    "flags": {
+     "ceiling_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "dewpoint_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "precip_mm": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 0,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "slp_hpa": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1090,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "temp_c": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1095,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "visibility_m": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1095,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_dir_deg": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1078,
+      "provider_suspect": 0,
+      "spike": 0
+     },
+     "wind_speed_ms": {
+      "flatline": 0,
+      "malformed": 0,
+      "out_of_range": 0,
+      "present": 1095,
+      "provider_suspect": 0,
+      "spike": 0
+     }
+    },
+    "inputs": [
+     [
+      "1923/02975099999.csv",
+      "02ae27a3bd6ebdf914353d519637e762"
+     ]
+    ],
+    "output": "/mnt/out/analysis/year=1923/bucket=049.parquet",
+    "output_bytes": 19422,
+    "output_sha256": "fb9827cbf015beee945270ca17d1e711c6e9c745536612db0dd273676d7706d6",
+    "rows_dead": 0,
+    "rows_extra_reports": 0,
+    "rows_in": 1095,
+    "rows_out": 1095,
+    "rows_summary": 0,
+    "stations": 1,
+    "year": 1923
+   }
+  ],
+  "pyarrow_version": "25.0.1",
+  "schema_version": 1,
+  "source": "https://noaa-global-hourly-pds.s3.amazonaws.com",
+  "totals": {
+   "bytes_in": 1771148,
+   "files_in": 7,
+   "output_bytes": 135071,
+   "partitions": 7,
+   "rows_dead": 0,
+   "rows_extra_reports": 0,
+   "rows_in": 7657,
+   "rows_out": 7657,
+   "rows_summary": 0
+  },
+  "years": [
+   1923
+  ]
+ },
+ "run": {
+  "beam_version": "2.78.0",
+  "content_sha256": "42d7a6d594062bc332bc3678dba52955bb4d8bdb2039e0abe2128896a268f33e",
+  "partition_seconds": {
+   "1923/011": 0.259,
+   "1923/021": 0.257,
+   "1923/022": 0.318,
+   "1923/036": 0.281,
+   "1923/037": 0.222,
+   "1923/041": 0.282,
+   "1923/049": 0.242
+  },
+  "run_id": "2026-12-14c-full-archive-1923",
+  "runner": "DirectRunner",
+  "started_at": "2026-12-14T11:33:22+00:00"
+ }
+}
