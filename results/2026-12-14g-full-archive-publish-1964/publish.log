@@ -1,0 +1,1738 @@
+2026-12-14 15:42:52,674 INFO HTTP Request: GET https://huggingface.co/api/agent-harnesses "HTTP/1.1 200 OK"
+2026-12-14 15:42:52,711 INFO HTTP Request: GET https://huggingface.co/api/whoami-v2 "HTTP/1.1 200 OK"
+2026-12-14 15:42:52,754 INFO HTTP Request: POST https://huggingface.co/api/repos/create "HTTP/1.1 409 Conflict"
+2026-12-14 15:42:52,811 INFO HTTP Request: GET https://huggingface.co/api/datasets/awvmeijer/obs-ingest-global-hourly/tree/main/analysis%2Fyear%3D1964?recursive=true&expand=false "HTTP/1.1 404 Not Found"
+2026-12-14 15:42:52,864 INFO HTTP Request: GET https://huggingface.co/api/datasets/awvmeijer/obs-ingest-global-hourly/tree/main/training%2Fsplit%3Dtrain%2Fyear%3D1964?recursive=true&expand=false "HTTP/1.1 404 Not Found"
+2026-12-14 15:42:52,913 INFO HTTP Request: GET https://huggingface.co/api/datasets/awvmeijer/obs-ingest-global-hourly/tree/main/training%2Fsplit%3Dvalidation%2Fyear%3D1964?recursive=true&expand=false "HTTP/1.1 404 Not Found"
+2026-12-14 15:42:52,964 INFO HTTP Request: GET https://huggingface.co/api/datasets/awvmeijer/obs-ingest-global-hourly/tree/main/training%2Fsplit%3Dtest%2Fyear%3D1964?recursive=true&expand=false "HTTP/1.1 404 Not Found"
+2026-12-14 15:42:53,016 INFO HTTP Request: GET https://huggingface.co/api/datasets/awvmeijer/obs-ingest-global-hourly/tree/main/crosscheck%2Fyear%3D1964?recursive=true&expand=false "HTTP/1.1 404 Not Found"
+2026-12-14 15:42:53,067 INFO HTTP Request: GET https://huggingface.co/api/datasets/awvmeijer/obs-ingest-global-hourly/tree/main/_runs%2Fyear%3D1964?recursive=true&expand=false "HTTP/1.1 404 Not Found"
+2026-12-14 15:42:53,118 INFO HTTP Request: GET https://huggingface.co/api/datasets/awvmeijer/obs-ingest-global-hourly/tree/main/_state%2Fyear%3D1964?recursive=true&expand=false "HTTP/1.1 404 Not Found"
+2026-12-14 15:42:53,245 INFO HTTP Request: POST https://huggingface.co/api/datasets/awvmeijer/obs-ingest-global-hourly/preupload/main "HTTP/1.1 200 OK"
+Processing Files (0 / 0)      : |          |  0.00B /  0.00B            
+New Data Upload               : |          |  0.00B /  0.00B            [A
+
+  ...r=1964/bucket=006.parquet:   1%|          | 10.6kB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet:   1%|          | 12.1kB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet:   1%|          | 13.8kB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet:   1%|          | 15.0kB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet:   1%|          | 13.7kB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet:   1%|          | 13.0kB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet:   1%|          | 11.9kB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet:   1%|          | 14.1kB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet:   1%|          | 10.6kB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=023.parquet:   1%|          | 12.7kB / 1.58MB            [A[A[A[A[A[A[A[A[A[A[A
+
+  ...r=1964/bucket=006.parquet:   1%|          | 10.6kB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet:   1%|          | 12.1kB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet:   1%|          | 13.8kB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet:   1%|          | 15.0kB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet:   1%|          | 13.7kB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet:   1%|          | 13.0kB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet:   1%|          | 11.9kB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet:   1%|          | 14.1kB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet:   1%|          | 10.6kB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 35 files]                :   1%|          |  470kB / 58.2MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (0 / 188)    :   0%|          |  585kB /  133MB, 57.8kB/s  
+New Data Upload               :   1%|          |  531kB / 65.7MB, 52.4kB/s  [A
+
+  ...r=1964/bucket=006.parquet:  15%|█▌        |  202kB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet:  15%|█▌        |  230kB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet:  15%|█▌        |  263kB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet:  15%|█▌        |  285kB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet:  15%|█▌        |  261kB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet:  15%|█▌        |  247kB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet:  15%|█▌        |  225kB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet:  15%|█▌        |  268kB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet:  15%|█▌        |  202kB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 35 files]                :  15%|█▌        | 8.94MB / 58.2MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (0 / 188)    :   8%|▊         | 11.1MB /  133MB, 1.09MB/s  
+New Data Upload               :  15%|█▌        | 10.1MB / 65.7MB,  993kB/s  [A
+
+  ...r=1964/bucket=006.parquet:  33%|███▎      |  435kB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet:  33%|███▎      |  495kB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet:  33%|███▎      |  568kB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet:  33%|███▎      |  616kB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet:  33%|███▎      |  563kB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet:  33%|███▎      |  533kB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet:  33%|███▎      |  486kB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet:  33%|███▎      |  579kB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet:  33%|███▎      |  436kB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 35 files]                :  33%|███▎      | 19.3MB / 58.2MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (0 / 188)    :  18%|█▊        | 24.0MB /  133MB, 2.35MB/s  
+New Data Upload               :  18%|█▊        | 21.8MB /  123MB, 2.13MB/s  [A
+
+  ...r=1964/bucket=006.parquet:  56%|█████▌    |  732kB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet:  56%|█████▌    |  834kB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet:  56%|█████▌    |  955kB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet:  56%|█████▌    | 1.04MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet:  56%|█████▌    |  948kB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet:  56%|█████▌    |  897kB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet:  56%|█████▌    |  818kB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet:  56%|█████▌    |  975kB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet:  56%|█████▌    |  733kB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 35 files]                :  56%|█████▌    | 32.5MB / 58.2MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (0 / 188)    :  31%|███       | 41.0MB /  133MB, 3.99MB/s  
+New Data Upload               :  30%|███       | 37.1MB /  123MB, 3.61MB/s  [A
+
+  ...r=1964/bucket=006.parquet:  78%|███████▊  | 1.03MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet:  78%|███████▊  | 1.17MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet:  78%|███████▊  | 1.34MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet:  78%|███████▊  | 1.46MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet:  78%|███████▊  | 1.33MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet:  78%|███████▊  | 1.26MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet:  78%|███████▊  | 1.15MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet:  78%|███████▊  | 1.37MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet:  78%|███████▊  | 1.03MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               :  39%|███▉      | 46.2MB /  119MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (0 / 188)    :  43%|████▎     | 57.3MB /  133MB, 5.54MB/s  
+New Data Upload               :  42%|████▏     | 52.0MB /  123MB, 5.03MB/s  [A
+
+  ...r=1964/bucket=006.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|█████████▉| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|█████████▉| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|█████████▉| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|█████████▉| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|█████████▉| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|█████████▉| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|█████████▉| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               :  53%|█████▎    | 63.3MB /  119MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (0 / 188)    :  58%|█████▊    | 77.5MB /  133MB, 7.45MB/s  
+New Data Upload               :  57%|█████▋    | 70.4MB /  123MB, 6.77MB/s  [A
+
+  ...r=1964/bucket=006.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|█████████▉| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|█████████▉| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|█████████▉| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|█████████▉| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|█████████▉| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|█████████▉| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|█████████▉| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               :  62%|██████▏   | 73.9MB /  119MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (0 / 188)    :  66%|██████▌   | 88.1MB /  133MB, 8.41MB/s  
+New Data Upload               :  66%|██████▌   | 80.5MB /  123MB, 7.68MB/s  [A
+
+  ...r=1964/bucket=006.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|█████████▉| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|█████████▉| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|█████████▉| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|█████████▉| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|█████████▉| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|█████████▉| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|█████████▉| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               :  69%|██████▉   | 82.3MB /  119MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (0 / 188)    :  73%|███████▎  | 96.6MB /  133MB, 9.14MB/s  
+New Data Upload               :  72%|███████▏  | 88.4MB /  123MB, 8.37MB/s  [A
+
+  ...r=1964/bucket=006.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|█████████▉| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|█████████▉| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|█████████▉| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|█████████▉| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|█████████▉| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|█████████▉| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|█████████▉| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               :  78%|███████▊  | 93.0MB /  119MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (0 / 188)    :  81%|████████  |  107MB /  133MB, 10.1MB/s  
+New Data Upload               :  80%|████████  | 98.4MB /  123MB, 9.26MB/s  [A
+
+  ...r=1964/bucket=006.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|█████████▉| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|█████████▉| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|█████████▉| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|█████████▉| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|█████████▉| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|█████████▉| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|█████████▉| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               :  88%|████████▊ |  104MB /  119MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (0 / 188)    :  89%|████████▉ |  118MB /  133MB, 11.1MB/s  
+New Data Upload               :  89%|████████▊ |  109MB /  123MB, 10.2MB/s  [A
+
+  ...r=1964/bucket=006.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|█████████▉| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|█████████▉| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|█████████▉| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|█████████▉| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|█████████▉| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|█████████▉| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|█████████▉| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               :  98%|█████████▊|  116MB /  119MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (0 / 188)    :  98%|█████████▊|  130MB /  133MB, 12.1MB/s  
+New Data Upload               :  98%|█████████▊|  120MB /  123MB, 11.1MB/s  [A
+
+  ...r=1964/bucket=006.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|█████████▉| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|█████████▉| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|█████████▉| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|█████████▉| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|█████████▉| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|█████████▉| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|█████████▉| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|█████████▉|  119MB /  119MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (0 / 188)    : 100%|█████████▉|  133MB /  133MB, 12.3MB/s  
+New Data Upload               : 100%|█████████▉|  123MB /  123MB, 11.3MB/s  [A
+
+  ...r=1964/bucket=006.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|█████████▉| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|█████████▉| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|█████████▉| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|█████████▉| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|█████████▉| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|█████████▉| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|█████████▉| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|█████████▉|  119MB /  119MB            [A[A[A[A[A[A[A[A[A[A[A
+
+  ...r=1964/bucket=006.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|█████████▉| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|█████████▉| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|█████████▉| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|█████████▉| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|█████████▉| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|█████████▉| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|█████████▉| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|█████████▉|  119MB /  119MB            [A[A[A[A[A[A[A[A[A[A[A
+
+  ...r=1964/bucket=006.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|█████████▉| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|█████████▉| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|█████████▉| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|█████████▉| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|█████████▉| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|█████████▉| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|█████████▉| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|█████████▉|  119MB /  119MB            [A[A[A[A[A[A[A[A[A[A[A
+
+  ...r=1964/bucket=006.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|█████████▉| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|█████████▉| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|█████████▉| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|█████████▉| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|█████████▉| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|█████████▉| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|█████████▉| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|█████████▉|  119MB /  119MB            [A[A[A[A[A[A[A[A[A[A[A
+
+  ...r=1964/bucket=006.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|█████████▉| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|█████████▉| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|█████████▉| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|█████████▉| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|█████████▉| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|█████████▉| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|█████████▉| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|█████████▉| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|█████████▉|  119MB /  119MB            [A[A[A[A[A[A[A[A[A[A[A
+
+  ...r=1964/bucket=006.parquet: 100%|██████████| 1.31MB / 1.31MB            [A[A
+
+
+  ...r=1964/bucket=044.parquet: 100%|██████████| 1.50MB / 1.50MB            [A[A[A
+
+
+
+  ...r=1964/bucket=041.parquet: 100%|██████████| 1.71MB / 1.71MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=012.parquet: 100%|██████████| 1.86MB / 1.86MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|██████████| 1.70MB / 1.70MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|██████████| 1.61MB / 1.61MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=033.parquet: 100%|██████████| 1.47MB / 1.47MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=005.parquet: 100%|██████████| 1.75MB / 1.75MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=021.parquet: 100%|██████████| 1.31MB / 1.31MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|█████████▉|  119MB /  119MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (45 / 188)   : 100%|█████████▉|  133MB /  133MB, 11.6MB/s  
+New Data Upload               : 100%|█████████▉|  123MB /  123MB, 10.7MB/s  [A
+
+  ...r=1964/bucket=054.parquet: 100%|█████████▉| 83.3kB / 83.3kB            [A[A
+
+
+  ...r=1964/bucket=008.parquet: 100%|█████████▉|  186kB /  186kB            [A[A[A
+
+
+
+  ...r=1964/bucket=030.parquet: 100%|█████████▉|  225kB /  225kB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=049.parquet: 100%|█████████▉| 1.32MB / 1.32MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=023.parquet: 100%|█████████▉|  294kB /  294kB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=057.parquet: 100%|█████████▉|  297kB /  297kB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=058.parquet: 100%|█████████▉|  302kB /  302kB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=060.parquet: 100%|█████████▉|  469kB /  469kB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=061.parquet: 100%|█████████▉|  461kB /  461kB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|█████████▉|  130MB /  130MB            [A[A[A[A[A[A[A[A[A[A[A
+
+  ...r=1964/bucket=054.parquet: 100%|██████████| 83.3kB / 83.3kB            [A[A
+
+
+  ...r=1964/bucket=008.parquet: 100%|██████████|  186kB /  186kB            [A[A[A
+
+
+
+  ...r=1964/bucket=030.parquet: 100%|██████████|  225kB /  225kB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=049.parquet: 100%|██████████| 1.32MB / 1.32MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=023.parquet: 100%|██████████|  294kB /  294kB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=057.parquet: 100%|██████████|  297kB /  297kB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=058.parquet: 100%|██████████|  302kB /  302kB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=060.parquet: 100%|██████████|  469kB /  469kB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=061.parquet: 100%|██████████|  461kB /  461kB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|██████████|  130MB /  130MB            [A[A[A[A[A[A[A[A[A[A[AProcessing Files (188 / 188)  : 100%|██████████|  133MB /  133MB, 11.3MB/s  
+New Data Upload               : 100%|██████████|  123MB /  123MB, 10.5MB/s  [A
+
+
+
+
+
+
+
+
+
+
+
+Validating                    :           |   0%            [A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+Validating                    :           |   0%            [A[A[A[A[A[A[A[A[A[A[A[A
+
+  ...r=1964/bucket=002.parquet: 100%|██████████| 1.86MB / 1.86MB            [A[A
+
+
+  ...r=1964/bucket=010.parquet: 100%|██████████| 1.66MB / 1.66MB            [A[A[A
+
+
+
+  ...r=1964/bucket=024.parquet: 100%|██████████| 1.80MB / 1.80MB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|██████████| 1.61MB / 1.61MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=042.parquet: 100%|██████████| 2.05MB / 2.05MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=032.parquet: 100%|██████████| 1.20MB / 1.20MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=000.parquet: 100%|██████████| 2.00MB / 2.00MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=007.parquet: 100%|██████████| 1.67MB / 1.67MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=023.parquet: 100%|██████████| 1.58MB / 1.58MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|██████████|  118MB /  118MB            [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+Validating                    :           |   0%            [A[A[A[A[A[A[A[A[A[A[A[A
+
+  ...r=1964/bucket=019.parquet: 100%|██████████|  235kB /  235kB            [A[A
+
+
+  ...r=1964/bucket=038.parquet: 100%|██████████| 50.6kB / 50.6kB            [A[A[A
+
+
+
+  ...r=1964/bucket=028.parquet: 100%|██████████| 60.0kB / 60.0kB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=008.parquet: 100%|██████████|  186kB /  186kB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=000.parquet: 100%|██████████|  553kB /  553kB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=044.parquet: 100%|██████████|  477kB /  477kB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=055.parquet: 100%|██████████|  462kB /  462kB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=056.parquet: 100%|██████████|  595kB /  595kB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=008.parquet: 100%|██████████| 1.55MB / 1.55MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|██████████|  129MB /  129MB            [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+Validating                    :           |   0%            [A[A[A[A[A[A[A[A[A[A[A[A
+
+  ...r=1964/bucket=004.parquet: 100%|██████████|  268kB /  268kB            [A[A
+
+
+  ...r=1964/bucket=037.parquet: 100%|██████████|  389kB /  389kB            [A[A[A
+
+
+
+  ...r=1964/bucket=001.parquet: 100%|██████████|  497kB /  497kB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=047.parquet: 100%|██████████| 1.57MB / 1.57MB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=026.parquet: 100%|██████████| 1.61MB / 1.61MB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=013.parquet: 100%|██████████|  331kB /  331kB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=035.parquet: 100%|██████████| 1.40MB / 1.40MB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=019.parquet: 100%|██████████| 1.70MB / 1.70MB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=055.parquet: 100%|██████████|  127kB /  127kB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|██████████|  125MB /  125MB            [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+Validating                    : ██████████| 100%            [A[A[A[A[A[A[A[A[A[A[A[A
+
+  ...r=1964/bucket=022.parquet: 100%|██████████| 1.38MB / 1.38MB            [A[A
+
+
+  ...r=1964/bucket=000.parquet: 100%|██████████|  553kB /  553kB            [A[A[A
+
+
+
+  ...r=1964/bucket=038.parquet: 100%|██████████|  300kB /  300kB            [A[A[A[A
+
+
+
+
+  ...r=1964/bucket=045.parquet: 100%|██████████|  160kB /  160kB            [A[A[A[A[A
+
+
+
+
+
+  ...r=1964/bucket=057.parquet: 100%|██████████| 93.5kB / 93.5kB            [A[A[A[A[A[A
+
+
+
+
+
+
+  ...r=1964/bucket=059.parquet: 100%|██████████| 1.30MB / 1.30MB            [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+  ...r=1964/bucket=053.parquet: 100%|██████████|  258kB /  258kB            [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=029.parquet: 100%|██████████|  174kB /  174kB            [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+  ...r=1964/bucket=050.parquet: 100%|██████████| 1.61MB / 1.61MB            [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+  [+ 178 files]               : 100%|██████████|  127MB /  127MB            [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+Validating                    : ██████████| 100%            [A[A[A[A[A[A[A[A[A[A[A[AProcessing Files (188 / 188)  : 100%|██████████|  133MB /  133MB, 11.0MB/s  
+New Data Upload               : 100%|██████████|  123MB /  123MB, 10.2MB/s  
+Validating                    : ██████████| 100%            
+  ...r=1964/bucket=022.parquet: 100%|██████████| 1.38MB / 1.38MB            
+  ...r=1964/bucket=000.parquet: 100%|██████████|  553kB /  553kB            
+  ...r=1964/bucket=038.parquet: 100%|██████████|  300kB /  300kB            
+  ...r=1964/bucket=045.parquet: 100%|██████████|  160kB /  160kB            
+  ...r=1964/bucket=057.parquet: 100%|██████████| 93.5kB / 93.5kB            
+  ...r=1964/bucket=059.parquet: 100%|██████████| 1.30MB / 1.30MB            
+  ...r=1964/bucket=053.parquet: 100%|██████████|  258kB /  258kB            
+  ...r=1964/bucket=029.parquet: 100%|██████████|  174kB /  174kB            
+  ...r=1964/bucket=050.parquet: 100%|██████████| 1.61MB / 1.61MB            
+  [+ 178 files]               : 100%|██████████|  127MB /  127MB            
+2026-12-14 15:42:57,812 INFO HTTP Request: POST https://huggingface.co/api/datasets/awvmeijer/obs-ingest-global-hourly/commit/main "HTTP/1.1 200 OK"
+2026-12-14 15:42:57,813 INFO published 192 files (0.13 GB), deleted 0, in 5 s
