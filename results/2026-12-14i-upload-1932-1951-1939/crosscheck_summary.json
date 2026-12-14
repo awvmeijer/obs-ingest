@@ -1,0 +1,80 @@
+{
+ "difference": "hourly pipeline minus GHCN-Daily, degrees Celsius",
+ "elements": {
+  "TMAX": {
+   "days_compared": 1210,
+   "histogram": {
+    "+0.0": 489,
+    "+0.5": 55,
+    "+1.0": 34,
+    "+1.5": 18,
+    "+2.0": 8,
+    "+2.5": 3,
+    "+3.0": 1,
+    "+3.5": 1,
+    "+5.0": 1,
+    "-0.5": 417,
+    "-1.0": 129,
+    "-1.5": 32,
+    "-2.0": 14,
+    "-2.5": 2,
+    "-3.0": 3,
+    "-3.5": 1,
+    "-5.5": 1,
+    "-6.0": 1
+   },
+   "mean_absolute_difference_c": 0.48842975206611644,
+   "mean_difference_c": -0.14016528925619792,
+   "median_c": 0.0,
+   "p05_c": -1.0,
+   "p95_c": 1.0,
+   "share_within_1c": 0.928099173553719
+  },
+  "TMIN": {
+   "days_compared": 1175,
+   "histogram": {
+    "+0.0": 233,
+    "+0.5": 229,
+    "+1.0": 218,
+    "+1.5": 198,
+    "+2.0": 79,
+    "+2.5": 25,
+    "+3.0": 8,
+    "+3.5": 4,
+    "+4.0": 2,
+    "+4.5": 2,
+    "+7.0": 2,
+    "-0.5": 52,
+    "-1.0": 38,
+    "-1.5": 21,
+    "-2.0": 13,
+    "-2.5": 16,
+    "-3.0": 12,
+    "-3.5": 8,
+    "-4.0": 2,
+    "-4.5": 2,
+    "-5.0": 4,
+    "-5.5": 6,
+    "-6.5": 1
+   },
+   "mean_absolute_difference_c": 1.0268936170212768,
+   "mean_difference_c": 0.5276595744680852,
+   "median_c": 0.5,
+   "p05_c": -2.0,
+   "p95_c": 2.0,
+   "share_within_1c": 0.6519148936170213
+  }
+ },
+ "ghcn_source": "https://noaa-ghcn-pds.s3.amazonaws.com/csv.gz/by_year/1939.csv.gz",
+ "histogram_bin_c": 0.5,
+ "min_hours_per_day": 22,
+ "station_days": {
+  "daily_only": 79839,
+  "hourly_only": 8390,
+  "matched": 1244,
+  "too_few_hours": 694
+ },
+ "stations_compared": 4,
+ "stations_seen": 273,
+ "year": 1939
+}
