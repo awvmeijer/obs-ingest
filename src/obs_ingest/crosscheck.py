@@ -83,7 +83,10 @@ def daily_from_hourly(table: pa.Table) -> pa.Table:
     t = table.filter(usable).select(["station_id", "time", "longitude", "temp_c"])
     seconds = pc.cast(pc.cast(t["time"], pa.timestamp("s", tz="UTC")), pa.int64())
     offset = pc.multiply(pc.cast(pc.round(pc.divide(t["longitude"], 15.0)), pa.int64()), 3600)
-    day = pc.divide(pc.add(seconds, offset), 86400)  # integer division: days since 1970
+    # Days since 1970, rounded down. Arrow's integer division rounds towards zero, which
+    # puts every moment before 1970 on the wrong day, so the division is done in numpy.
+    local = pc.add(seconds, offset).combine_chunks().to_numpy(zero_copy_only=False)
+    day = pa.array(np.floor_divide(local, 86400), pa.int64())
     daily = (
         t.append_column("day", day)
         .group_by(["station_id", "day"])

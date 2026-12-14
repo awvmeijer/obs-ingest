@@ -45,6 +45,24 @@ def test_daily_from_hourly_uses_the_local_day_and_skips_flagged_values() -> None
     assert daily[0]["day"] == (dt.date(2024, 3, 1) - dt.date(1970, 1, 1)).days
 
 
+def test_days_before_1970_are_rounded_down_not_towards_zero() -> None:
+    # 1969-12-31 from 00 to 23 UTC at longitude 0 is one local day, the day before day 0.
+    start = dt.datetime(1969, 12, 31, tzinfo=dt.timezone.utc)
+    table = pa.table(
+        {
+            "station_id": ["72295023174"] * 24,
+            "time": pa.array(
+                [start + dt.timedelta(hours=h) for h in range(24)], pa.timestamp("ms", tz="UTC")
+            ),
+            "longitude": pa.array([0.0] * 24, pa.float32()),
+            "temp_c": pa.array([float(h) for h in range(24)], pa.float32()),
+            schema.flag_column("temp_c"): pa.array([0] * 24, pa.uint8()),
+        }
+    )
+    daily = crosscheck.daily_from_hourly(table).to_pylist()
+    assert [(r["day"], r["temp_c_count"]) for r in daily] == [(-1, 24)]
+
+
 def _compare(hourly: list, daily: list) -> dict:  # type: ignore[type-arg]
     return next(crosscheck.compare((("S", "20240101"), {"hourly": hourly, "daily": daily})))[1]
 
