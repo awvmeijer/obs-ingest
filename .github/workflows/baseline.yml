@@ -1,0 +1,52 @@
+name: baseline
+
+# Runs the single-machine DuckDB baseline for the requested years on one runner.
+# Start it by committing a request file under runs/baseline-requests/.
+
+on:
+  push:
+    branches: [main]
+    paths: ["runs/baseline-requests/*.json"]
+
+permissions:
+  contents: write
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install ".[baseline]"
+      - name: Run the baseline
+        run: |
+          file=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'runs/baseline-requests/*.json' | sort | tail -1)
+          name=$(basename "$file" .json)
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          years=$(jq -r '.years' "$file")
+          limit=$(jq -r '.limit_files // 0' "$file")
+          sudo mkdir -p /mnt/baseline && sudo chown "$USER" /mnt/baseline
+          /usr/bin/time -v python baseline/duckdb_baseline.py --years "$years" \
+            --work /mnt/baseline --limit_files "$limit" 2> >(tee time.log >&2)
+          {
+            echo '```json'; cat /mnt/baseline/baseline_result.json; echo '```'
+            grep -E "Elapsed|Maximum resident" time.log
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Record the result
+        run: |
+          cp /mnt/baseline/baseline_result.json time.log /tmp/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin run-results
+          git checkout -f run-results
+          mkdir -p "results/baseline-$NAME"
+          cp /tmp/baseline_result.json /tmp/time.log "results/baseline-$NAME/"
+          git add -f results
+          git commit -m "Baseline record for $NAME"
+          for i in 1 2 3; do git pull --rebase origin run-results && git push origin run-results && break; sleep 5; done
