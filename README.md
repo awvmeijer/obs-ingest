@@ -10,8 +10,9 @@ observation data with real faults. Stations send two or three reports for the sa
 Values arrive packed with their quality codes, as in `+0261,1`. Sensors get stuck. Recent
 files are rewritten when late reports come in.
 
-**Status: early.** The pipeline runs end to end and is tested. One full year has been
-processed on a free hosted runner. The full archive is next.
+**Status.** The whole archive, 1901 to 2025, has been processed once: 1.47 TB and 3.9 billion
+rows, on free hosted runners, with exact row accounting. Not yet done: the training-sample
+layer, a second data provider, and publishing the output dataset.
 
 This is my first project with Apache Beam. It runs on free compute (a laptop and GitHub's
 hosted runners), not on a managed cluster. Written with AI-assisted programming.
@@ -64,44 +65,99 @@ obs-ingest --years 2024 --output out --limit_files 40 --buckets 4
 python scripts/summarise_run.py out/_runs/*/manifest.json
 ```
 
+The full-archive run is started by committing a request file under `runs/requests/`. The
+workflow fans out one job per year and commits each run's manifest to the `run-results`
+branch.
+
 Run it again and it reports that nothing changed. Add `--force` to rebuild everything and
 compare checksums.
 
-## First numbers
+## Results
 
-All of 2024, in one job on one GitHub-hosted runner (4 cores, 16 GB), with Beam's local
-runner. The run record is on the `run-results` branch under
-`results/2026-12-14b-year-2024-2024/`.
+### The whole archive
+
+125 jobs, one per year, up to 20 at a time on GitHub-hosted runners (4 cores, 16 GB each),
+each running the Beam pipeline with the local runner. Every number below comes from the run
+manifests on the `run-results` branch, combined by `scripts/aggregate_runs.py` into
+`docs/results.json`.
 
 | Measure | Value |
 | --- | --- |
-| Input | 13,345 station files, 51.88 GB of CSV |
-| Rows in | 130,222,106 |
-| Rows out | 75,986,291 (one per station and hour) |
-| Extra reports in the same hour | 53,573,523 (41 percent of rows in) |
-| Provider summary rows | 662,292 |
-| Dead letters | 0 |
-| Row accounting | exact: 75,986,291 + 53,573,523 + 662,292 + 0 = 130,222,106 |
-| Output | 0.76 GB of Parquet in 64 partitions |
-| Wall-clock time | 5 min 9 s |
-| Throughput | 168 MB/s and 422,000 rows/s |
-| Peak memory | 8.4 GB |
+| Years | 1901 to 2025, none missing |
+| Input | 711,411 station files, 1,468.8 GB of CSV |
+| Rows in | 3,902,480,175 |
+| Rows out | 2,740,883,768 (one per station and hour) |
+| Extra reports in the same hour | 1,145,484,723 |
+| Provider summary rows | 16,111,683 |
+| Dead letters | 1 |
+| Row accounting | exact, per partition and in total |
+| Output | 28.8 GB of Parquet in 6,429 files |
+| Wall-clock time | 21 minutes for the first pass, plus 7 minutes to rerun six failed years |
+| Runner time used | 300 job-minutes in total, longest single year 10 minutes |
 | Money spent | 0 |
 
-Flags on the kept rows:
+The one dead letter in 3.9 billion rows is a 1991 row with binary junk in its remarks field.
+It is kept, with its reason, in the run record.
+
+The archive is not one dataset but several eras. Before 1970 almost every station sent one
+report per hour or fewer. From 2000 on, roughly 4 in 10 rows are extra reports for an hour
+that already has one.
+
+| Decade | Files | GB in | Rows in | Rows out | Share kept |
+| --- | --- | --- | --- | --- | --- |
+| 1900s to 1920s | 351 | 0.0 | 236,999 | 236,999 | 100% |
+| 1930s | 6,627 | 1.5 | 5,749,079 | 5,749,079 | 100% |
+| 1940s | 12,502 | 11.3 | 40,503,480 | 40,383,167 | 100% |
+| 1950s | 35,064 | 33.7 | 101,155,593 | 100,342,683 | 99% |
+| 1960s | 37,869 | 30.7 | 96,549,725 | 95,549,684 | 99% |
+| 1970s | 77,333 | 69.1 | 218,889,893 | 203,512,602 | 93% |
+| 1980s | 103,464 | 104.7 | 325,956,703 | 291,624,322 | 89% |
+| 1990s | 107,447 | 138.0 | 407,521,841 | 358,323,774 | 88% |
+| 2000s | 120,375 | 293.6 | 738,521,652 | 502,074,776 | 68% |
+| 2010s | 130,197 | 492.2 | 1,231,125,751 | 711,674,515 | 58% |
+| 2020s (to 2025) | 80,182 | 293.9 | 736,269,459 | 431,412,167 | 59% |
+
+Flags on the kept rows, whole archive:
 
 | Variable | Present | Provider suspect | Out of range | Spike | Stuck sensor |
 | --- | --- | --- | --- | --- | --- |
-| Temperature | 73,794,595 | 124,597 | 0 | 635 | 34,088 |
-| Dew point | 69,660,745 | 89,380 | 0 | 174 | 38,122 |
-| Sea level pressure | 47,650,696 | 30,035 | 0 | 5 | 1,376 |
-| Wind speed | 72,891,783 | 7,969 | 0 | not checked | not checked |
-| Precipitation | 22,326,053 | 75,397 | 553 | not checked | not checked |
+| Temperature | 2,654,150,239 | 9,959,941 | 187 | 46,217 | 1,190,975 |
+| Dew point | 2,511,959,474 | 9,129,895 | 0 | 8,751 | 1,245,350 |
+| Sea level pressure | 1,754,496,232 | 2,309,328 | 0 | 2,610 | 169,535 |
+| Wind speed | 2,646,607,073 | 230,156 | 0 | not checked | not checked |
+| Wind direction | 2,235,553,747 | 6,086 | 0 | not checked | not checked |
+| Visibility | 2,152,506,890 | 553,940 | 0 | not checked | not checked |
+| Cloud ceiling | 1,829,473,527 | 2,060,132 | 2 | not checked | not checked |
+| Precipitation | 769,995,069 | 2,474,416 | 120,917 | not checked | not checked |
 
-What this already says: one modest machine gets through a year of this archive in five
-minutes, so at this size the work is bound by download speed and layout, not by cluster size.
-Splitting the archive by year across parallel jobs is enough. A single-machine DuckDB baseline
-will be added to check that claim from the other side.
+### One year, and a baseline
+
+All of 2024 in one job on one runner, against a plain DuckDB version of the same job
+(`baseline/duckdb_baseline.py`) on the same kind of runner. Both produce exactly the same
+75,986,291 rows. A test checks that they agree on the fixture files too.
+
+| | Beam pipeline | DuckDB baseline |
+| --- | --- | --- |
+| Input | 13,345 files, 51.88 GB | same |
+| Rows in, rows out | 130,222,106 in, 75,986,291 out | same |
+| Wall-clock time | 5 min 9 s | 22 min 45 s (4 min 18 s download, 18 min 20 s query) |
+| Throughput | 168 MB/s, 422,000 rows/s | 38 MB/s, 95,000 rows/s |
+| Peak memory | 8.4 GB | 14.8 GB |
+| Also does | spike and stuck-sensor checks, dead letters, pinned inputs, manifest | none of those |
+
+Read this with care. It does not show that Beam is faster than DuckDB. The baseline is the
+obvious query, not a tuned one: it reads 13,345 files with different columns into one table and
+runs one global window over 130 million rows on a 16 GB machine. The pipeline is faster because
+it uses what is known about the data: a station's rows never need rows from another station,
+so the work splits into 64 small pieces that each fit in memory. A DuckDB job split the same
+way would likely close most of the gap. The point of the baseline is the other direction: it
+confirms the row counts independently, and it shows that at this size the layout matters far
+more than the engine.
+
+What the numbers say about scale: 1.47 TB went through in 300 runner-minutes on 4-core
+machines. This archive does not need a cluster. It needs a partitioning that keeps the shuffle
+small, and then any runner that can run 125 independent pieces. On a managed runner the same
+graph would spread partitions across workers instead of across jobs.
 
 ## What broke so far
 
@@ -110,6 +166,9 @@ will be added to check that claim from the other side.
   `--job_server_timeout`, 300 seconds by default, although the help text says the limit does
   not apply to run time. The pipeline now raises it. The run that died was within seconds
   of finishing.
+- **Six years out of 125 failed on a dropped connection.** A connection that closes mid-file
+  raises `IncompleteRead`, which is not the error class the retry was catching. Fixed, tested,
+  and only those six years were rerun.
 - **Download, not parsing, was the slow step.** Parsing runs at about 100 MB/s per core.
   One connection to the bucket was far slower than that in development. Each partition now
   fetches its files on several threads and still consumes them in file order, so the output
@@ -143,7 +202,9 @@ src/obs_ingest/
   inventory.py   source listing, change detection, partition planning
   pipeline.py    the Beam graph and the command line
 tests/           unit tests on real and crafted bad rows, end-to-end runs
-scripts/         run summary
+baseline/        the same job in plain DuckDB, for comparison
+scripts/         run summary and aggregation
+docs/            results.json, the combined numbers behind this page
 .github/         CI and the backfill workflow
 ```
 
