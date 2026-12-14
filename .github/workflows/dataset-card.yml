@@ -1,0 +1,40 @@
+name: dataset-card
+
+# Uploads docs/dataset_card.md as the front page of the dataset repository.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["docs/dataset_card.md"]
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "huggingface_hub>=0.30"
+      - name: Upload the card
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          from huggingface_hub import HfApi
+
+          api = HfApi()
+          repo = f"{api.whoami()['name']}/obs-ingest-global-hourly"
+          api.upload_file(
+              path_or_fileobj="docs/dataset_card.md",
+              path_in_repo="README.md",
+              repo_id=repo,
+              repo_type="dataset",
+              commit_message="Dataset card",
+          )
+          print("uploaded to", repo)
+          PY
