@@ -13,6 +13,9 @@ dependencies = [
   "numpy>=1.26",
 ]
 
+[project.urls]
+Repository = "https://github.com/awvmeijer/obs-ingest"
+
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "duckdb>=1.1", "huggingface_hub>=0.30"]
 baseline = ["duckdb>=1.1"]
