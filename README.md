@@ -10,8 +10,8 @@ observation data with real faults. Stations send two or three reports for the sa
 Values arrive packed with their quality codes, as in `+0261,1`. Sensors get stuck. Recent
 files are rewritten when late reports come in.
 
-**Status: early.** The pipeline runs end to end on samples and is tested. The full-year and
-full-archive runs are next. Numbers on this page say what they were measured on.
+**Status: early.** The pipeline runs end to end and is tested. One full year has been
+processed on a free hosted runner. The full archive is next.
 
 This is my first project with Apache Beam. It runs on free compute (a laptop and GitHub's
 hosted runners), not on a managed cluster. Written with AI-assisted programming.
@@ -69,18 +69,51 @@ compare checksums.
 
 ## First numbers
 
-Measured on a sample, on a 4-core cloud machine, with Beam's local runner:
+All of 2024, in one job on one GitHub-hosted runner (4 cores, 16 GB), with Beam's local
+runner. The run record is on the `run-results` branch under
+`results/2026-12-14b-year-2024-2024/`.
 
 | Measure | Value |
 | --- | --- |
-| Input | 600 station files from 2024, 1.62 GB |
-| Rows in | 4,581,529 |
-| Rows out | 3,443,116 (one per station and hour) |
-| Extra reports in the same hour | 1,138,413 (25 percent of rows in) |
+| Input | 13,345 station files, 51.88 GB of CSV |
+| Rows in | 130,222,106 |
+| Rows out | 75,986,291 (one per station and hour) |
+| Extra reports in the same hour | 53,573,523 (41 percent of rows in) |
+| Provider summary rows | 662,292 |
 | Dead letters | 0 |
-| Output | 36 MB of Parquet in 16 partitions |
-| Wall-clock time | 49 s |
-| Rerun | byte-identical output, also across two different Beam runners |
+| Row accounting | exact: 75,986,291 + 53,573,523 + 662,292 + 0 = 130,222,106 |
+| Output | 0.76 GB of Parquet in 64 partitions |
+| Wall-clock time | 5 min 9 s |
+| Throughput | 168 MB/s and 422,000 rows/s |
+| Peak memory | 8.4 GB |
+| Money spent | 0 |
+
+Flags on the kept rows:
+
+| Variable | Present | Provider suspect | Out of range | Spike | Stuck sensor |
+| --- | --- | --- | --- | --- | --- |
+| Temperature | 73,794,595 | 124,597 | 0 | 635 | 34,088 |
+| Dew point | 69,660,745 | 89,380 | 0 | 174 | 38,122 |
+| Sea level pressure | 47,650,696 | 30,035 | 0 | 5 | 1,376 |
+| Wind speed | 72,891,783 | 7,969 | 0 | not checked | not checked |
+| Precipitation | 22,326,053 | 75,397 | 553 | not checked | not checked |
+
+What this already says: one modest machine gets through a year of this archive in five
+minutes, so at this size the work is bound by download speed and layout, not by cluster size.
+Splitting the archive by year across parallel jobs is enough. A single-machine DuckDB baseline
+will be added to check that claim from the other side.
+
+## What broke so far
+
+- **A five-minute wall.** The first full-year run died at exactly 300 seconds with
+  `DEADLINE_EXCEEDED`. Beam's portable runners stop listening to the job after
+  `--job_server_timeout`, 300 seconds by default, although the help text says the limit does
+  not apply to run time. The pipeline now raises it. The run that died was within seconds
+  of finishing.
+- **Download, not parsing, was the slow step.** Parsing runs at about 100 MB/s per core.
+  One connection to the bucket was far slower than that in development. Each partition now
+  fetches its files on several threads and still consumes them in file order, so the output
+  bytes did not change.
 
 ## Output schema
 
