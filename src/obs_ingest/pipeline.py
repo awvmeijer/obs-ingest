@@ -71,8 +71,10 @@ class IngestOptions(PipelineOptions):
             default="https://noaa-global-hourly-pds.s3.amazonaws.com",
             help="Source root: a public bucket URL or a local folder with <year>/<station>.csv",
         )
-        parser.add_argument("--years", required=True, help="2024, 2020-2024 or 1999,2024")
-        parser.add_argument("--output", required=True, help="Output root, local path or gs:// URL")
+        # Not marked required here: Beam parses every registered options class in every
+        # pipeline of the process, so a required flag would break the other pipelines.
+        parser.add_argument("--years", default=None, help="2024, 2020-2024 or 1999,2024")
+        parser.add_argument("--output", default=None, help="Output root, local path or gs:// URL")
         parser.add_argument("--buckets", type=int, default=64, help="Partitions per year")
         parser.add_argument("--state", default=None, help="Inventory state file (local path)")
         parser.add_argument("--limit_files", type=int, default=0, help="Sample: first N files only")
@@ -434,6 +436,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     options = PipelineOptions(argv)
     opts = options.view_as(IngestOptions)
+    if not opts.years or not opts.output:
+        raise SystemExit("obs-ingest: --years and --output are required")
     years = parse_years(opts.years)
     output = opts.output.rstrip("/")
     if "://" not in output:

@@ -32,6 +32,7 @@ jobs:
       years: ${{ steps.plan.outputs.years }}
       limit_files: ${{ steps.plan.outputs.limit_files }}
       request: ${{ steps.plan.outputs.request }}
+      publish: ${{ steps.plan.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,12 +46,14 @@ jobs:
             echo "years=$IN_YEARS" >> "$GITHUB_OUTPUT"
             echo "limit_files=${IN_LIMIT:-0}" >> "$GITHUB_OUTPUT"
             echo "request=manual-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
           else
             file=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'runs/requests/*.json' | sort | tail -1)
             echo "request file: $file"
             echo "years=$(jq -c '.years | map(tostring)' "$file")" >> "$GITHUB_OUTPUT"
             echo "limit_files=$(jq -r '.limit_files // 0' "$file")" >> "$GITHUB_OUTPUT"
             echo "request=$(basename "$file" .json)" >> "$GITHUB_OUTPUT"
+            echo "publish=$(jq -r '.publish // false' "$file")" >> "$GITHUB_OUTPUT"
           fi
 
   ingest:
@@ -68,7 +71,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install .
+      - run: pip install ".[publish]"
       - name: Machine
         run: |
           nproc; free -g | sed -n 2p; df -h / /mnt | cat
@@ -93,6 +96,22 @@ jobs:
             du -sh /mnt/out/training | tee -a "$GITHUB_STEP_SUMMARY"
             python bench/loader_benchmark.py /mnt/out --manifest "$run/manifest.json" | tee loader_benchmark.json
           fi
+      - name: Cross-check against GHCN-Daily
+        # A second provider's file can be missing or late. That must not fail the year.
+        continue-on-error: true
+        if: needs.plan.outputs.limit_files == '0'
+        run: |
+          /usr/bin/time -v obs-crosscheck --output /mnt/out --year "${{ matrix.year }}" \
+            2> >(tee crosscheck_time.log >&2) | tee crosscheck.json
+          cp /mnt/out/crosscheck/year=${{ matrix.year }}/summary.json crosscheck_summary.json
+      - name: Publish to the Hugging Face Hub
+        if: needs.plan.outputs.publish == 'true'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          obs-publish --output /mnt/out --year "${{ matrix.year }}" \
+            --run_id "${{ needs.plan.outputs.request }}-${{ matrix.year }}" \
+            --repo obs-ingest-global-hourly 2>&1 | tee publish.log
       - name: Upload manifest and dead letters
         uses: actions/upload-artifact@v4
         with:
@@ -101,6 +120,9 @@ jobs:
             /mnt/out/_runs/
             time.log
             loader_benchmark.json
+            crosscheck_summary.json
+            crosscheck_time.log
+            publish.log
           retention-days: 3
 
   record:
@@ -129,6 +151,9 @@ jobs:
             find "$d" -name 'dead_letter*.jsonl' -exec cp {} "results/$name/dead_letter.jsonl" \;
             find "$d" -name time.log -exec cp {} "results/$name/time.log" \;
             find "$d" -name loader_benchmark.json -exec cp {} "results/$name/loader_benchmark.json" \;
+            for f in crosscheck_summary.json crosscheck_time.log publish.log; do
+              find "$d" -name "$f" -exec cp {} "results/$name/$f" \;
+            done
           done
           git add -f results
           git commit -m "Run records for ${{ needs.plan.outputs.request }}" || exit 0
