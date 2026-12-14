@@ -188,6 +188,8 @@ def main() -> None:
               "| Min: mean diff | Min: within 1 C |")  # fmt: skip
         print("| --- | --- | --- | --- | --- | --- | --- |")
         for row in [*crosscheck["decades"], crosscheck["all"]]:
+            if not row["TMAX"]["days"]:
+                continue
             print(
                 f"| {row['label']} | {row['stations_max']:,} | {row['TMAX']['days']:,} "
                 f"| {row['TMAX']['mean']:+.2f} | {row['TMAX']['within']:.0%} "

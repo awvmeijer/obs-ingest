@@ -7,13 +7,14 @@ samples.
 The input is NOAA's Global Hourly archive (Integrated Surface Database): about 13,000
 station files and 52 GB of CSV for 2024 alone, with records back to 1901. It is real
 observation data with real faults. Stations send two or three reports for the same hour.
-Values arrive packed with their quality codes, as in `+0261,1`. Sensors get stuck. Recent
-files are rewritten when late reports come in.
+Values arrive packed with their quality codes, as in `+0261,1`. Sensors get stuck.
 
-**Status.** The whole archive, 1901 to 2025, has been processed once: 1.47 TB and 3.9 billion
-rows, on free hosted runners, with exact row accounting. The training-sample layer and a
-batch loader exist and have been run on all of 2024. Not yet done: a second data provider, a
-daily incremental run, and publishing the output dataset.
+**Status.** The whole archive, 1901 to 2025, has been processed twice: 1.47 TB and 3.9 billion
+rows each time, on free hosted runners, with exact row accounting and byte-identical output.
+The second run also cut 23 million training samples, compared 16.9 million station-days
+with a second NOAA dataset, and uploaded everything to a dataset repository. Not yet done: a
+second provider in the main schema, merging station IDs that changed, and a scheduled
+incremental run (see Known limits for why).
 
 This is my first project with Apache Beam. It runs on free compute (a laptop and GitHub's
 hosted runners), not on a managed cluster. Written with AI-assisted programming.
@@ -93,9 +94,13 @@ manifests on the `run-results` branch, combined by `scripts/aggregate_runs.py` i
 | Dead letters | 1 |
 | Row accounting | exact, per partition and in total |
 | Output | 28.8 GB of Parquet in 6,429 files |
-| Wall-clock time | 21 minutes for the first pass, plus 7 minutes to rerun six failed years |
-| Runner time used | 300 job-minutes in total, longest single year 10 minutes |
+| Wall-clock time, first run | 21 minutes, plus 7 minutes to rerun six failed years |
+| Runner time used, first run | 300 job-minutes in total, longest single year 10 minutes |
+| Wall-clock time, second run | 30 minutes, no failed years, with the three extra steps below |
 | Money spent | 0 |
+
+The second run was a full rerun from the source, on different machines, hours later. All
+6,429 output files have the same checksum as in the first run.
 
 The one dead letter in 3.9 billion rows is a 1991 row with binary junk in its remarks field.
 It is kept, with its reason, in the run record.
@@ -169,25 +174,70 @@ or test by a hash of the station ID, so no station is in two splits. The run man
 the samples and carries the mean and standard deviation per variable from the train split
 only.
 
-All of 2024, same kind of runner as above
-([record](../../tree/run-results/results/2026-12-14e-year-2024-training-2024)):
+| Measure | Whole archive | 2024 only |
+| --- | --- | --- |
+| Samples kept | 23,150,608 of 84,688,473 possible | 798,390 of 1,588,928 |
+| Train | 18,300,026 | 632,915 |
+| Validation | 2,352,659 | 78,354 |
+| Test | 2,497,923 | 87,121 |
+| Size on disk | 8.35 GB | 0.31 GB |
+| Reading the train split once, one process | not measured | 2.6 s, 241,000 samples/s |
+| Reading it with four processes | not measured | 1.6 s, 405,000 samples/s |
 
-| Measure | Value |
-| --- | --- |
-| Samples kept | 798,390 of 1,588,928 possible |
-| Train, validation, test | 632,915, 78,354, 87,121 |
-| Size on disk | 0.31 GB, one file per partition and split |
-| Whole job with this layer | 7 min 34 s (5 min 9 s without, on a different runner of the same type) |
-| Reading the train split once, one process | 2.6 s, 241,000 samples/s |
-| Reading it with four processes | 1.6 s, 405,000 samples/s |
+The 2024 job took 5 min 9 s without this layer and between 7 min 34 s and 10 min 8 s with
+it, on three different runners of the same type. I have not separated the cost of the
+layer from the difference between runners.
 
-Half of the possible samples are dropped. I have not broken down why yet. A station that
-reports every three hours can never pass a 90 percent rule, so that is the first thing to
-check. The rule is a setting (`--window_min_coverage`), not a finding.
+Most possible samples are dropped: half in 2024, almost three quarters over the whole
+archive. I have not broken down why yet. A station that reports every three hours can never
+pass a 90 percent rule, so that is the first thing to check. The rule is a setting
+(`--window_min_coverage`), not a finding.
 
 The loader (`src/obs_ingest/loader.py`) yields numpy batches of shape (batch, 72, 6) with a
 mask. The read speed above is decoding and normalising only. Nothing was trained, and I have
 not measured it behind a real training loop.
+
+### Cross-check against a second provider
+
+`src/obs_ingest/crosscheck.py` is a second Beam pipeline. It turns the hourly output into
+daily maximum and minimum temperature per station and joins it with GHCN-Daily, a separate
+NOAA product with its own processing. The join key is the WBAN number that United States
+stations carry in both datasets. Unlike the main pipeline, this one does shuffle data rows.
+
+What to expect: GHCN-Daily takes the extremes from the continuous record, an hourly report
+can miss the peak. So the hourly maximum should be equal or a little lower, and the hourly
+minimum equal or a little higher.
+
+| Decade | Stations | Days compared | Max: mean difference | Max: within 1 C | Min: mean difference | Min: within 1 C |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1930s | 4 | 2,896 | -0.13 | 92% | +0.47 | 69% |
+| 1940s | 585 | 468,772 | -0.28 | 88% | +0.44 | 81% |
+| 1950s | 591 | 1,828,412 | -0.27 | 90% | +0.38 | 85% |
+| 1960s | 480 | 1,148,441 | -0.20 | 92% | +0.29 | 88% |
+| 1970s | 425 | 1,110,424 | -0.29 | 88% | +0.33 | 86% |
+| 1980s | 429 | 1,397,876 | -0.32 | 89% | +0.35 | 86% |
+| 1990s | 505 | 1,491,520 | -0.38 | 88% | +0.38 | 85% |
+| 2000s | 1,114 | 2,716,158 | -0.40 | 89% | +0.45 | 83% |
+| 2010s | 1,252 | 4,231,446 | -0.42 | 89% | +0.43 | 86% |
+| 2020s | 1,394 | 2,502,115 | -0.41 | 89% | +0.41 | 86% |
+| All years | 1,394 | 16,898,060 | -0.36 | 89% | +0.40 | 85% |
+
+Differences are the hourly pipeline minus GHCN-Daily in degrees Celsius. "Stations" is the
+largest number compared in any one year of the decade. A day is compared when it has at
+least 22 usable hourly temperatures. The sign and size are what the reasoning above
+predicts, in every decade. For 2024 the join takes about one minute on a runner.
+
+Limits of this check: it covers United States stations only, temperature only, and it takes
+the local day from the station's longitude, not from its legal time zone. It says the parsing,
+units, timestamps and dedup rule are sound for those stations. It does not validate the
+other variables or the rest of the world.
+
+### Published dataset
+
+Each year job uploads its output to a dataset repository on the Hugging Face Hub, one commit
+per year: 37.2 GB in 17,575 files for the whole archive (analysis layer, training layer,
+run manifests, dead letters, cross-check summaries and the inventory state). A rerun of a
+year replaces exactly that year. The repository is private for now.
 
 ## What broke so far
 
@@ -203,6 +253,17 @@ not measured it behind a real training loop.
   One connection to the bucket was far slower than that in development. Each partition now
   fetches its files on several threads and still consumes them in file order, so the output
   bytes did not change.
+- **The cross-check found a bug, in the cross-check.** The first full run agreed with
+  GHCN-Daily on 88 percent of days from 1970 on and on about 25 percent before. A break at
+  exactly 1 January 1970 is not weather. Timestamps before 1970 are negative numbers, and
+  the integer division that turns seconds into days rounded them towards zero, which put
+  every earlier moment on the wrong day. Fixed with a test, and the years before 1970 were
+  rerun. The main pipeline was not affected: the rerun reproduced every analysis and
+  training file of those years byte for byte.
+- **Hugging Face allows 128 commits per hour.** The full run made 125 commits and passed.
+  The rerun of 40 years right after it did not: 20 years waited and then gave up. Worse,
+  those jobs still showed green, because the upload was piped into `tee` and the pipe hid
+  the exit code. The step now fails properly, and the 20 years were uploaded again later.
 - **An option that did nothing.** `--fetch_threads` was parsed and then never passed to the
   worker, so every run used the default of 8. Found while adding the training layer, fixed.
 - **Seconds that were milliseconds.** The first version of the training step produced zero
@@ -236,6 +297,8 @@ src/obs_ingest/
   adapters/      one module per data provider, all producing the same schema
   transforms/    dedup, quality control and training windows, pure functions on Arrow tables
   loader.py      reads the training layer as numpy batches
+  crosscheck.py  second Beam pipeline: daily extremes joined with GHCN-Daily
+  publish.py     uploads one year to the dataset repository, one commit per year
   inventory.py   source listing, change detection, partition planning
   pipeline.py    the Beam graph and the command line
 tests/           unit tests on real and crafted bad rows, end-to-end runs
@@ -248,7 +311,12 @@ docs/            results.json, the combined numbers behind this page
 
 ## Known limits
 
-- One provider so far. The adapter contract is in `adapters/base.py`.
+- One provider in the main schema so far. The adapter contract is in `adapters/base.py`.
+  GHCN-Daily is read only by the cross-check.
+- No scheduled daily run. The incremental logic is there and tested (only partitions with a
+  new, changed or removed file are rebuilt), but as of December 2026 the source bucket has
+  no files for 2026 and the 2025 files I sampled were last written in October 2025. A daily
+  job on this source would have nothing to do, so I did not set one up.
 - Station IDs that changed over time are not merged yet.
 - The stuck-sensor check will also flag real weather that holds a rounded value for a full
   day. The flag counts show how often that happens.
