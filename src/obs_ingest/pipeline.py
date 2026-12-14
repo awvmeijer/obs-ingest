@@ -37,7 +37,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from apache_beam.io.filesystems import FileSystems
 from apache_beam.metrics.metric import Metrics
-from apache_beam.options.pipeline_options import PipelineOptions
+from apache_beam.options.pipeline_options import PipelineOptions, PortableOptions
 from apache_beam.transforms import combiners
 
 from obs_ingest import __version__, inventory
@@ -346,6 +346,13 @@ def main(argv: list[str] | None = None) -> int:
         "runner": options.get_all_options().get("runner") or "DirectRunner",
         "code_commit": code_commit(),
     }
+    # Beam's portable runners (the local Prism runner included) give up on the job's state
+    # stream after --job_server_timeout seconds, 300 by default, which kills any run longer
+    # than five minutes. Raise it unless the caller set their own value.
+    portable = options.view_as(PortableOptions)
+    if portable.job_server_timeout == 300:
+        portable.job_server_timeout = 24 * 3600
+
     wall = time.monotonic()
     with beam.Pipeline(options=options) as p:
         build_graph(p, plan, context)
