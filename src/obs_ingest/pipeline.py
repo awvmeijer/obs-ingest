@@ -6,6 +6,7 @@ Shape of the graph:
       -> Create                   one element per input file (metadata only, a few hundred bytes)
       -> GroupByKey               group file metadata by (year, bucket)
       -> ProcessPartition         fetch, parse, dedup, quality control, write one Parquet file
+           -> training samples    fixed-length windows per station, split by station
            -> dead letters        rows that could not be parsed, with the reason
            -> summaries           row counts, flag counts, checksums
       -> ToList -> Finalise       exact row accounting, then the run manifest
@@ -47,6 +48,13 @@ from obs_ingest.inventory import SourceFile
 from obs_ingest.sources import read_file
 from obs_ingest.transforms.dedup import dedup_hourly
 from obs_ingest.transforms.qc import apply_qc, flag_counts
+from obs_ingest.transforms.window import (
+    SPLITS,
+    TRAIN_VARIABLES,
+    WindowConfig,
+    build_windows,
+    finish_moments,
+)
 
 log = logging.getLogger("obs_ingest")
 
@@ -71,6 +79,18 @@ class IngestOptions(PipelineOptions):
         parser.add_argument("--fetch_threads", type=int, default=8, help="Downloads per worker")
         parser.add_argument("--force", action="store_true", help="Ignore state, rebuild everything")
         parser.add_argument("--run_id", default=None, help="Run name, default is a timestamp")
+        parser.add_argument(
+            "--window_hours",
+            type=int,
+            default=72,
+            help="Length of one training sample in hours. 0 skips the training layer",
+        )
+        parser.add_argument(
+            "--window_min_coverage",
+            type=float,
+            default=0.9,
+            help="Share of hours in a sample that must have a usable temperature",
+        )
 
 
 def parse_years(text: str) -> list[int]:
@@ -89,6 +109,12 @@ def partition_path(output: str, year: int, bucket: int) -> str:
     return FileSystems.join(output, "analysis", f"year={year}", f"bucket={bucket:03d}.parquet")
 
 
+def training_path(output: str, split: str, year: int, bucket: int) -> str:
+    return FileSystems.join(
+        output, "training", f"split={split}", f"year={year}", f"bucket={bucket:03d}.parquet"
+    )
+
+
 def table_to_parquet_bytes(table: pa.Table) -> bytes:
     """Serialise deterministically: same table and same pyarrow version give the same bytes."""
     sink = io.BytesIO()
@@ -101,6 +127,25 @@ def table_to_parquet_bytes(table: pa.Table) -> bytes:
         write_statistics=True,
     )
     return sink.getvalue()
+
+
+def samples_to_parquet_bytes(table: pa.Table) -> bytes:
+    """Training samples: small row groups, so a loader can read a batch without a whole file."""
+    sink = io.BytesIO()
+    pq.write_table(
+        table,
+        sink,
+        compression="zstd",
+        row_group_size=512,
+        use_dictionary=["station_id"],
+        write_statistics=False,
+    )
+    return sink.getvalue()
+
+
+def remove_if_present(path: str) -> None:
+    if FileSystems.exists(path):
+        FileSystems.delete([path])
 
 
 def write_atomic(path: str, data: bytes) -> None:
@@ -120,10 +165,17 @@ class ProcessPartition(beam.DoFn):
     result depends only on the pinned input files.
     """
 
-    def __init__(self, source: str, output: str, fetch_threads: int = 8) -> None:
+    def __init__(
+        self,
+        source: str,
+        output: str,
+        fetch_threads: int = 8,
+        windows: WindowConfig | None = None,
+    ) -> None:
         self.source = source
         self.output = output
         self.fetch_threads = fetch_threads
+        self.windows = windows
         self.c_rows_in = Metrics.counter("obs_ingest", "rows_in")
         self.c_rows_out = Metrics.counter("obs_ingest", "rows_out")
         self.c_rows_dead = Metrics.counter("obs_ingest", "rows_dead")
@@ -159,6 +211,7 @@ class ProcessPartition(beam.DoFn):
                     tables.append(parsed.table)
 
         path = partition_path(self.output, year, bucket)
+        final: pa.Table | None = None
         if tables:
             merged = pa.concat_tables(tables)
             deduped, extra = dedup_hourly(merged)
@@ -172,11 +225,12 @@ class ProcessPartition(beam.DoFn):
             stations = len(set(final["station_id"].unique().to_pylist()))
         else:
             # Every file is gone or empty: the partition must not keep stale output.
-            if FileSystems.exists(path):
-                FileSystems.delete([path])
+            remove_if_present(path)
             extra = rows_out = out_bytes = stations = 0
             sha = ""
             flags = {}
+
+        training = self.write_training(final, year, bucket) if self.windows else None
 
         self.c_rows_in.inc(rows_in)
         self.c_rows_out.inc(rows_out)
@@ -199,8 +253,75 @@ class ProcessPartition(beam.DoFn):
             "output": path if rows_out else None,
             "output_bytes": out_bytes,
             "output_sha256": sha,
+            "training": training,
             "seconds": round(time.monotonic() - started, 3),
         }
+
+    def write_training(self, final: pa.Table | None, year: int, bucket: int) -> dict[str, Any]:
+        """Cut the partition into training samples, one file per split.
+
+        Same rules as the analysis file: fixed paths, atomic writes, and a split that ends up
+        with no samples must not keep an old file.
+        """
+        assert self.windows is not None
+        samples: dict[str, int] = {}
+        sha: dict[str, str] = {}
+        out_bytes = 0
+        result = build_windows(final, year, self.windows) if final is not None else None
+        for split in SPLITS:
+            path = training_path(self.output, split, year, bucket)
+            table = result.tables[split] if result else None
+            if table is None or table.num_rows == 0:
+                remove_if_present(path)
+                samples[split] = 0
+                continue
+            payload = samples_to_parquet_bytes(table)
+            write_atomic(path, payload)
+            samples[split] = table.num_rows
+            sha[split] = hashlib.sha256(payload).hexdigest()
+            out_bytes += len(payload)
+        return {
+            "windows_possible": result.windows_possible if result else 0,
+            "windows_kept": result.windows_kept if result else 0,
+            "samples": samples,
+            "output_bytes": out_bytes,
+            "output_sha256": sha,
+            "moments": {v: list(m) for v, m in result.moments.items()} if result else {},
+        }
+
+
+def merge_training(
+    parts: list[dict[str, Any]], windows: WindowConfig | None
+) -> dict[str, Any] | None:
+    """Add up the training layer over partitions, including the normalisation statistics.
+
+    Mean and standard deviation come from count, sum and sum of squares over the train split
+    only, so validation and test data never leak into the normalisation.
+    """
+    if windows is None:
+        return None
+    done = [p["training"] for p in parts if p.get("training")]
+    moments = {v: (0, 0.0, 0.0) for v in TRAIN_VARIABLES}
+    for t in done:
+        for v, (count, total, squares) in t["moments"].items():
+            c, s, q = moments[v]
+            moments[v] = (c + count, s + total, q + squares)
+    kept = sum(t["windows_kept"] for t in done)
+    if kept != sum(sum(t["samples"].values()) for t in done):
+        raise RuntimeError("training samples written do not add up to windows kept")
+    return {
+        "window_hours": windows.hours,
+        "stride_hours": windows.stride,
+        "min_coverage": windows.min_coverage,
+        "exclude_flags": windows.exclude_flags,
+        "variables": list(TRAIN_VARIABLES),
+        "windows_possible": sum(t["windows_possible"] for t in done),
+        "windows_kept": kept,
+        "samples": {s: sum(t["samples"][s] for t in done) for s in SPLITS},
+        "output_bytes": sum(t["output_bytes"] for t in done),
+        "moments": {v: list(m) for v, m in moments.items()},
+        "normalisation": finish_moments(moments),
+    }
 
 
 def check_accounting(row: dict[str, Any]) -> bool:
@@ -226,13 +347,15 @@ def build_manifest(summaries: list[dict[str, Any]], context: dict[str, Any]) -> 
             for name, value in counts.items():
                 agg[name] = agg.get(name, 0) + value
 
+    training = merge_training(parts, context.get("windows"))
+
     bad = [(p["year"], p["bucket"]) for p in parts if not check_accounting(p)]
     if bad or not check_accounting(totals):
         raise RuntimeError(f"row accounting failed for partitions {bad}; totals {totals}")
 
     timing = {f"{p['year']}/{p['bucket']:03d}": p["seconds"] for p in parts}
     content = {
-        "schema_version": 1,
+        "schema_version": 2,
         "source": context["source"],
         "years": context["years"],
         "buckets_per_year": context["buckets"],
@@ -241,6 +364,7 @@ def build_manifest(summaries: list[dict[str, Any]], context: dict[str, Any]) -> 
         "pyarrow_version": pa.__version__,
         "totals": totals,
         "flags": flags,
+        "training": training,
         "partitions": [{k: v for k, v in p.items() if k != "seconds"} for p in parts],
     }
     digest = hashlib.sha256(json.dumps(content, sort_keys=True).encode("utf-8")).hexdigest()
@@ -291,7 +415,9 @@ def build_graph(
     grouped = p | "Files" >> beam.Create(elements) | "GroupByPartition" >> beam.GroupByKey()
 
     results = grouped | "ProcessPartition" >> beam.ParDo(
-        ProcessPartition(context["source"], context["output"])
+        ProcessPartition(
+            context["source"], context["output"], context["fetch_threads"], context.get("windows")
+        )
     ).with_outputs(DEAD, main="summary")
     dead_path = FileSystems.join(context["output"], "_runs", context["run_id"], "dead_letter")
     _ = results[DEAD] | "WriteDeadLetters" >> beam.io.WriteToText(
@@ -345,6 +471,15 @@ def main(argv: list[str] | None = None) -> int:
         "started_at": started.isoformat(timespec="seconds"),
         "runner": options.get_all_options().get("runner") or "DirectRunner",
         "code_commit": code_commit(),
+        "windows": (
+            WindowConfig(
+                hours=opts.window_hours,
+                stride=opts.window_hours,
+                min_coverage=opts.window_min_coverage,
+            )
+            if opts.window_hours > 0
+            else None
+        ),
     }
     # Beam's portable runners (the local Prism runner included) give up on the job's state
     # stream after --job_server_timeout seconds, 300 by default, which kills any run longer

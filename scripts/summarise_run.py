@@ -26,6 +26,15 @@ def main(path: str) -> None:
     print(f"| Partition time, summed | {seconds:,.0f} s |")
     print(f"| Code commit | `{content['code_commit'][:12]}` |")
     print(f"| Content checksum | `{run['content_sha256'][:16]}` |")
+    training = content.get("training")
+    if training:
+        n = training["samples"]
+        print(
+            f"| Training samples ({training['window_hours']} h) | {training['windows_kept']:,} of "
+            f"{training['windows_possible']:,} possible; train {n['train']:,}, "
+            f"validation {n['validation']:,}, test {n['test']:,} |"
+        )
+        print(f"| Training output | {training['output_bytes'] / 1e9:.3f} GB |")
     print()
     print("| Variable | Present | Provider suspect | Out of range | Spike | Flatline | Malformed |")
     print("| --- | --- | --- | --- | --- | --- | --- |")

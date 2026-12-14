@@ -86,6 +86,13 @@ jobs:
           python scripts/summarise_run.py "$run/manifest.json" | tee -a "$GITHUB_STEP_SUMMARY"
           grep -E "Elapsed|Maximum resident" time.log | tee -a "$GITHUB_STEP_SUMMARY"
           du -sh /mnt/out/analysis | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Loader benchmark
+        run: |
+          run="/mnt/out/_runs/${{ needs.plan.outputs.request }}-${{ matrix.year }}"
+          if [ -d /mnt/out/training ]; then
+            du -sh /mnt/out/training | tee -a "$GITHUB_STEP_SUMMARY"
+            python bench/loader_benchmark.py /mnt/out --manifest "$run/manifest.json" | tee loader_benchmark.json
+          fi
       - name: Upload manifest and dead letters
         uses: actions/upload-artifact@v4
         with:
@@ -93,6 +100,7 @@ jobs:
           path: |
             /mnt/out/_runs/
             time.log
+            loader_benchmark.json
           retention-days: 3
 
   record:
@@ -120,6 +128,7 @@ jobs:
             find "$d" -name manifest.json -exec cp {} "results/$name/manifest.json" \;
             find "$d" -name 'dead_letter*.jsonl' -exec cp {} "results/$name/dead_letter.jsonl" \;
             find "$d" -name time.log -exec cp {} "results/$name/time.log" \;
+            find "$d" -name loader_benchmark.json -exec cp {} "results/$name/loader_benchmark.json" \;
           done
           git add -f results
           git commit -m "Run records for ${{ needs.plan.outputs.request }}" || exit 0

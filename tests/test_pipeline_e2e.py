@@ -97,3 +97,37 @@ def test_parse_years() -> None:
     assert parse_years("2024") == [2024]
     assert parse_years("2020-2022") == [2020, 2021, 2022]
     assert parse_years("1999, 2024,2001-2002") == [1999, 2001, 2002, 2024]
+
+
+def test_training_layer_is_written_counted_and_can_be_switched_off(
+    source_dir: Path, tmp_path: Path
+) -> None:
+    out = tmp_path / "out"
+    manifest = _run(source_dir, out, "r1", "--window_hours=24")
+    assert manifest is not None
+    training = manifest["content"]["training"]
+    assert training["window_hours"] == 24
+    assert training["windows_kept"] == sum(training["samples"].values()) > 0
+
+    samples = pq.read_table(out / "training")
+    assert samples.num_rows == training["windows_kept"]
+    assert all(len(v) == 24 for v in samples["temp_c"].to_pylist())
+    # A station is in one split only.
+    pairs = set(zip(samples["station_id"].to_pylist(), samples["split"].to_pylist(), strict=True))
+    assert len(pairs) == len({station for station, _ in pairs})
+
+    def sums() -> dict[str, str]:
+        return {
+            str(p.relative_to(out)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted((out / "training").rglob("*.parquet"))
+        }
+
+    before = sums()
+    again = _run(source_dir, out, "r2", "--window_hours=24", "--force")
+    assert again is not None and sums() == before
+    assert again["content"]["training"]["moments"] == training["moments"]
+
+    off = tmp_path / "off"
+    plain = _run(source_dir, off, "r1", "--window_hours=0")
+    assert plain is not None and plain["content"]["training"] is None
+    assert not (off / "training").exists()
