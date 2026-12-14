@@ -1,0 +1,126 @@
+name: backfill
+
+# Runs the pipeline for one or more years, one job per year, side by side.
+# Start it from the Actions tab, or by committing a request file under runs/requests/.
+
+on:
+  workflow_dispatch:
+    inputs:
+      years:
+        description: 'Years as a JSON list, for example ["2023","2024"]'
+        required: true
+        default: '["2024"]'
+      limit_files:
+        description: "Sample size per year, 0 for everything"
+        required: false
+        default: "0"
+  push:
+    branches: [main]
+    paths: ["runs/requests/*.json"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backfill
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      years: ${{ steps.plan.outputs.years }}
+      limit_files: ${{ steps.plan.outputs.limit_files }}
+      request: ${{ steps.plan.outputs.request }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: plan
+        env:
+          IN_YEARS: ${{ github.event.inputs.years }}
+          IN_LIMIT: ${{ github.event.inputs.limit_files }}
+        run: |
+          if [ -n "$IN_YEARS" ]; then
+            echo "years=$IN_YEARS" >> "$GITHUB_OUTPUT"
+            echo "limit_files=${IN_LIMIT:-0}" >> "$GITHUB_OUTPUT"
+            echo "request=manual-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+          else
+            file=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'runs/requests/*.json' | sort | tail -1)
+            echo "request file: $file"
+            echo "years=$(jq -c '.years | map(tostring)' "$file")" >> "$GITHUB_OUTPUT"
+            echo "limit_files=$(jq -r '.limit_files // 0' "$file")" >> "$GITHUB_OUTPUT"
+            echo "request=$(basename "$file" .json)" >> "$GITHUB_OUTPUT"
+          fi
+
+  ingest:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        year: ${{ fromJson(needs.plan.outputs.years) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install .
+      - name: Machine
+        run: |
+          nproc; free -g | sed -n 2p; df -h / /mnt | cat
+      - name: Run the pipeline
+        run: |
+          sudo mkdir -p /mnt/out && sudo chown "$USER" /mnt/out
+          /usr/bin/time -v obs-ingest \
+            --years "${{ matrix.year }}" \
+            --output /mnt/out \
+            --limit_files "${{ needs.plan.outputs.limit_files }}" \
+            --run_id "${{ needs.plan.outputs.request }}-${{ matrix.year }}" 2> >(tee time.log >&2)
+      - name: Summary
+        run: |
+          run="/mnt/out/_runs/${{ needs.plan.outputs.request }}-${{ matrix.year }}"
+          python scripts/summarise_run.py "$run/manifest.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -E "Elapsed|Maximum resident" time.log | tee -a "$GITHUB_STEP_SUMMARY"
+          du -sh /mnt/out/analysis | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload manifest and dead letters
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-${{ needs.plan.outputs.request }}-${{ matrix.year }}
+          path: |
+            /mnt/out/_runs/
+            time.log
+          retention-days: 30
+
+  record:
+    # Commits the small run records to the run-results branch, so every published number
+    # links to a file in the repo.
+    needs: [plan, ingest]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: run-*
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin run-results:run-results 2>/dev/null || git checkout --orphan run-results
+          git checkout run-results 2>/dev/null || true
+          git rm -rq --cached . 2>/dev/null || true
+          mkdir -p results
+          for d in artifacts/run-*; do
+            name=$(basename "$d" | sed 's/^run-//')
+            mkdir -p "results/$name"
+            find "$d" -name manifest.json -exec cp {} "results/$name/manifest.json" \;
+            find "$d" -name 'dead_letter*.jsonl' -exec cp {} "results/$name/dead_letter.jsonl" \;
+            find "$d" -name time.log -exec cp {} "results/$name/time.log" \;
+          done
+          git add -f results
+          git commit -m "Run records for ${{ needs.plan.outputs.request }}" || exit 0
+          git push origin run-results

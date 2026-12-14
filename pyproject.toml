@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "obs-ingest"
+version = "0.1.0"
+description = "Apache Beam pipeline that turns public weather station archives into training-ready datasets"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+  "apache-beam>=2.69,<3",
+  "pyarrow>=16",
+  "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+obs-ingest = "obs_ingest.pipeline:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/obs_ingest"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+ignore_missing_imports = true
+disallow_untyped_decorators = false
+disallow_subclassing_any = false
+# Beam, pyarrow and numpy are only partly typed.
+disallow_untyped_calls = false
+warn_return_any = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

@@ -1,0 +1,372 @@
+"""The Beam pipeline: raw station files in, one clean Parquet file per partition out.
+
+Shape of the graph:
+
+    inventory (driver)            list the source, pin checksums, pick partitions to rebuild
+      -> Create                   one element per input file (metadata only, a few hundred bytes)
+      -> GroupByKey               group file metadata by (year, bucket)
+      -> ProcessPartition         fetch, parse, dedup, quality control, write one Parquet file
+           -> dead letters        rows that could not be parsed, with the reason
+           -> summaries           row counts, flag counts, checksums
+      -> ToList -> Finalise       exact row accounting, then the run manifest
+
+Design note. The shuffle (GroupByKey) moves file metadata, never observation rows. The source
+is already split by station and year, and every step that needs neighbouring rows (dedup,
+spike and flatline checks) needs them per station. So the heavy data stays inside one worker
+call per partition and the shuffle stays tiny. A partition is a pure function of its input
+files, which is what makes reruns and retries safe.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import io
+import json
+import logging
+import os
+import subprocess
+import sys
+import time
+from collections.abc import Iterable, Iterator
+from typing import Any
+
+import apache_beam as beam
+import pyarrow as pa
+import pyarrow.parquet as pq
+from apache_beam.io.filesystems import FileSystems
+from apache_beam.metrics.metric import Metrics
+from apache_beam.options.pipeline_options import PipelineOptions
+from apache_beam.transforms import combiners
+
+from obs_ingest import __version__, inventory
+from obs_ingest.adapters import isd_global_hourly
+from obs_ingest.inventory import SourceFile
+from obs_ingest.sources import read_file
+from obs_ingest.transforms.dedup import dedup_hourly
+from obs_ingest.transforms.qc import apply_qc, flag_counts
+
+log = logging.getLogger("obs_ingest")
+
+DEAD = "dead"
+FileElement = tuple[str, int, str]  # key, size, etag
+COUNT_FIELDS = ("rows_in", "rows_out", "rows_extra_reports", "rows_summary", "rows_dead")
+
+
+class IngestOptions(PipelineOptions):
+    @classmethod
+    def _add_argparse_args(cls, parser: Any) -> None:
+        parser.add_argument(
+            "--source",
+            default="https://noaa-global-hourly-pds.s3.amazonaws.com",
+            help="Source root: a public bucket URL or a local folder with <year>/<station>.csv",
+        )
+        parser.add_argument("--years", required=True, help="2024, 2020-2024 or 1999,2024")
+        parser.add_argument("--output", required=True, help="Output root, local path or gs:// URL")
+        parser.add_argument("--buckets", type=int, default=64, help="Partitions per year")
+        parser.add_argument("--state", default=None, help="Inventory state file (local path)")
+        parser.add_argument("--limit_files", type=int, default=0, help="Sample: first N files only")
+        parser.add_argument("--force", action="store_true", help="Ignore state, rebuild everything")
+        parser.add_argument("--run_id", default=None, help="Run name, default is a timestamp")
+
+
+def parse_years(text: str) -> list[int]:
+    years: set[int] = set()
+    for part in text.split(","):
+        part = part.strip()
+        if "-" in part:
+            lo, hi = part.split("-", 1)
+            years.update(range(int(lo), int(hi) + 1))
+        elif part:
+            years.add(int(part))
+    return sorted(years)
+
+
+def partition_path(output: str, year: int, bucket: int) -> str:
+    return FileSystems.join(output, "analysis", f"year={year}", f"bucket={bucket:03d}.parquet")
+
+
+def table_to_parquet_bytes(table: pa.Table) -> bytes:
+    """Serialise deterministically: same table and same pyarrow version give the same bytes."""
+    sink = io.BytesIO()
+    pq.write_table(
+        table,
+        sink,
+        compression="zstd",
+        row_group_size=200_000,
+        use_dictionary=["station_id", "report_type", "source_file"],
+        write_statistics=True,
+    )
+    return sink.getvalue()
+
+
+def write_atomic(path: str, data: bytes) -> None:
+    """Write to a temporary name, then rename. A reader never sees a half-written file."""
+    tmp = path + ".tmp"
+    with FileSystems.create(tmp) as fh:
+        fh.write(data)
+    if FileSystems.exists(path):
+        FileSystems.delete([path])
+    FileSystems.rename([tmp], [path])
+
+
+class ProcessPartition(beam.DoFn):
+    """Build one output partition from its input files.
+
+    Safe to retry: the output path is fixed by the partition, the write is atomic, and the
+    result depends only on the pinned input files.
+    """
+
+    def __init__(self, source: str, output: str) -> None:
+        self.source = source
+        self.output = output
+        self.c_rows_in = Metrics.counter("obs_ingest", "rows_in")
+        self.c_rows_out = Metrics.counter("obs_ingest", "rows_out")
+        self.c_rows_dead = Metrics.counter("obs_ingest", "rows_dead")
+        self.c_bytes_in = Metrics.counter("obs_ingest", "bytes_in")
+
+    def process(
+        self, element: tuple[tuple[int, int], Iterable[FileElement | None]]
+    ) -> Iterator[Any]:
+        (year, bucket), raw_files = element
+        files = sorted(
+            SourceFile(key=f[0], size=f[1], etag=f[2]) for f in raw_files if f is not None
+        )
+        started = time.monotonic()
+
+        tables: list[pa.Table] = []
+        rows_in = rows_summary = rows_dead = bytes_in = 0
+        for f in files:
+            data = read_file(self.source, f)
+            bytes_in += len(data)
+            parsed = isd_global_hourly.parse(data, f.key)
+            rows_in += parsed.rows_in
+            rows_summary += parsed.summary_rows
+            rows_dead += len(parsed.dead)
+            for d in parsed.dead:
+                yield beam.pvalue.TaggedOutput(DEAD, json.dumps(d.as_dict(), sort_keys=True))
+            if parsed.table.num_rows:
+                tables.append(parsed.table)
+
+        path = partition_path(self.output, year, bucket)
+        if tables:
+            merged = pa.concat_tables(tables)
+            deduped, extra = dedup_hourly(merged)
+            final = apply_qc(deduped)
+            payload = table_to_parquet_bytes(final)
+            write_atomic(path, payload)
+            sha = hashlib.sha256(payload).hexdigest()
+            out_bytes = len(payload)
+            flags = flag_counts(final)
+            rows_out = final.num_rows
+            stations = len(set(final["station_id"].unique().to_pylist()))
+        else:
+            # Every file is gone or empty: the partition must not keep stale output.
+            if FileSystems.exists(path):
+                FileSystems.delete([path])
+            extra = rows_out = out_bytes = stations = 0
+            sha = ""
+            flags = {}
+
+        self.c_rows_in.inc(rows_in)
+        self.c_rows_out.inc(rows_out)
+        self.c_rows_dead.inc(rows_dead)
+        self.c_bytes_in.inc(bytes_in)
+
+        yield {
+            "year": year,
+            "bucket": bucket,
+            "inputs": [[f.key, f.etag] for f in files],
+            "files_in": len(files),
+            "bytes_in": bytes_in,
+            "rows_in": rows_in,
+            "rows_out": rows_out,
+            "rows_extra_reports": extra,
+            "rows_summary": rows_summary,
+            "rows_dead": rows_dead,
+            "stations": stations,
+            "flags": flags,
+            "output": path if rows_out else None,
+            "output_bytes": out_bytes,
+            "output_sha256": sha,
+            "seconds": round(time.monotonic() - started, 3),
+        }
+
+
+def check_accounting(row: dict[str, Any]) -> bool:
+    return bool(
+        row["rows_in"]
+        == row["rows_out"] + row["rows_extra_reports"] + row["rows_summary"] + row["rows_dead"]
+    )
+
+
+def build_manifest(summaries: list[dict[str, Any]], context: dict[str, Any]) -> dict[str, Any]:
+    """Merge partition summaries into the run manifest and enforce exact row accounting."""
+    parts = sorted(summaries, key=lambda s: (s["year"], s["bucket"]))
+    totals: dict[str, Any] = {k: sum(p[k] for p in parts) for k in COUNT_FIELDS}
+    totals["files_in"] = sum(p["files_in"] for p in parts)
+    totals["bytes_in"] = sum(p["bytes_in"] for p in parts)
+    totals["output_bytes"] = sum(p["output_bytes"] for p in parts)
+    totals["partitions"] = len(parts)
+
+    flags: dict[str, dict[str, int]] = {}
+    for p in parts:
+        for variable, counts in p["flags"].items():
+            agg = flags.setdefault(variable, {})
+            for name, value in counts.items():
+                agg[name] = agg.get(name, 0) + value
+
+    bad = [(p["year"], p["bucket"]) for p in parts if not check_accounting(p)]
+    if bad or not check_accounting(totals):
+        raise RuntimeError(f"row accounting failed for partitions {bad}; totals {totals}")
+
+    timing = {f"{p['year']}/{p['bucket']:03d}": p["seconds"] for p in parts}
+    content = {
+        "schema_version": 1,
+        "source": context["source"],
+        "years": context["years"],
+        "buckets_per_year": context["buckets"],
+        "code_version": __version__,
+        "code_commit": context["code_commit"],
+        "pyarrow_version": pa.__version__,
+        "totals": totals,
+        "flags": flags,
+        "partitions": [{k: v for k, v in p.items() if k != "seconds"} for p in parts],
+    }
+    digest = hashlib.sha256(json.dumps(content, sort_keys=True).encode("utf-8")).hexdigest()
+    return {
+        "run": {
+            "run_id": context["run_id"],
+            "started_at": context["started_at"],
+            "runner": context["runner"],
+            "beam_version": beam.__version__,
+            "partition_seconds": timing,
+            "content_sha256": digest,
+        },
+        "content": content,
+    }
+
+
+def write_manifest(summaries: list[dict[str, Any]], context: dict[str, Any]) -> dict[str, Any]:
+    manifest = build_manifest(summaries, context)
+    path = FileSystems.join(context["output"], "_runs", context["run_id"], "manifest.json")
+    write_atomic(path, json.dumps(manifest, indent=1, sort_keys=True).encode("utf-8"))
+    return manifest["content"]["totals"]
+
+
+def code_commit() -> str:
+    if os.environ.get("GITHUB_SHA"):
+        return os.environ["GITHUB_SHA"]
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        return subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=here, capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+def build_graph(
+    p: beam.Pipeline, plan: dict[inventory.Partition, list[SourceFile]], context: dict[str, Any]
+) -> None:
+    # One element per input file. A partition whose files are all gone still gets one
+    # element (with no file), so that it runs and removes its stale output.
+    elements: list[tuple[inventory.Partition, FileElement | None]] = []
+    for part, files in sorted(plan.items()):
+        if files:
+            elements.extend((part, (f.key, f.size, f.etag)) for f in files)
+        else:
+            elements.append((part, None))
+
+    grouped = p | "Files" >> beam.Create(elements) | "GroupByPartition" >> beam.GroupByKey()
+
+    results = grouped | "ProcessPartition" >> beam.ParDo(
+        ProcessPartition(context["source"], context["output"])
+    ).with_outputs(DEAD, main="summary")
+    dead_path = FileSystems.join(context["output"], "_runs", context["run_id"], "dead_letter")
+    _ = results[DEAD] | "WriteDeadLetters" >> beam.io.WriteToText(
+        dead_path, file_name_suffix=".jsonl", num_shards=1, shard_name_template=""
+    )
+    _ = (
+        results.summary
+        | "CollectSummaries" >> combiners.ToList()
+        | "Finalise" >> beam.Map(write_manifest, context)
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    options = PipelineOptions(argv)
+    opts = options.view_as(IngestOptions)
+    years = parse_years(opts.years)
+    output = opts.output.rstrip("/")
+    if "://" not in output:
+        output = os.path.abspath(output)
+    state_path = opts.state or (
+        os.path.join(output, "_state", "inventory.jsonl") if "://" not in output else None
+    )
+
+    started = dt.datetime.now(dt.timezone.utc)
+    run_id = opts.run_id or started.strftime("%Y%m%dT%H%M%SZ")
+
+    log.info("listing %s for years %s", opts.source, opts.years)
+    files = inventory.list_source(opts.source, years)
+    if opts.limit_files:
+        files = files[: opts.limit_files]
+    log.info("found %d files, %.2f GB", len(files), sum(f.size for f in files) / 1e9)
+
+    all_previous = inventory.load_state(state_path)
+    in_scope = {k: v for k, v in all_previous.items() if int(k.split("/", 1)[0]) in years}
+    previous = {} if opts.force else in_scope
+    plan = inventory.plan_partitions(files, previous, opts.buckets)
+    n_files = sum(len(v) for v in plan.values())
+    log.info("%d partitions to build from %d files", len(plan), n_files)
+    if not plan:
+        log.info("nothing changed since the last run, nothing to do")
+        return 0
+
+    context = {
+        "source": opts.source,
+        "output": output,
+        "years": years,
+        "buckets": opts.buckets,
+        "run_id": run_id,
+        "started_at": started.isoformat(timespec="seconds"),
+        "runner": options.get_all_options().get("runner") or "DirectRunner",
+        "code_commit": code_commit(),
+    }
+    wall = time.monotonic()
+    with beam.Pipeline(options=options) as p:
+        build_graph(p, plan, context)
+    wall = time.monotonic() - wall
+
+    if state_path:
+        other_years = [
+            SourceFile(key=k, size=0, etag=v) for k, v in all_previous.items() if k not in in_scope
+        ]
+        inventory.save_state(state_path, [*other_years, *files])
+
+    manifest_path = FileSystems.join(output, "_runs", run_id, "manifest.json")
+    with FileSystems.open(manifest_path) as fh:
+        totals = json.loads(fh.read())["content"]["totals"]
+    gb = totals["bytes_in"] / 1e9
+    log.info(
+        "done in %.1f s: %d files, %.2f GB, %d rows in, %d rows out, %d extra reports, "
+        "%d summary rows, %d dead letters. %.1f MB/s, %.0f rows/s",
+        wall,
+        totals["files_in"],
+        gb,
+        totals["rows_in"],
+        totals["rows_out"],
+        totals["rows_extra_reports"],
+        totals["rows_summary"],
+        totals["rows_dead"],
+        totals["bytes_in"] / 1e6 / wall,
+        totals["rows_in"] / wall,
+    )
+    log.info("manifest: %s", manifest_path)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
