@@ -1,0 +1,32 @@
+name: check-token
+
+# Says whether the Hugging Face token is saved in this repo and accepted, without printing it.
+# Start it from the Actions tab, or by committing a file under runs/secret-checks/.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["runs/secret-checks/*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check HF_TOKEN
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "HF_TOKEN: not set" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          code=$(curl -s -o who.json -w "%{http_code}" -H "Authorization: Bearer $HF_TOKEN" \
+            https://huggingface.co/api/whoami-v2)
+          echo "HF_TOKEN: set, Hugging Face answered $code" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$code" = "200" ] || exit 1
+          jq -r '"token role: " + (.auth.accessToken.role // "unknown")' who.json \
+            | tee -a "$GITHUB_STEP_SUMMARY"
