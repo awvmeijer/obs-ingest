@@ -108,7 +108,9 @@ Wind direction is an angle. Use its sine and cosine, not the mean and standard d
 ```python
 from datasets import load_dataset
 
-samples = load_dataset("awvmeijer/obs-ingest-global-hourly", "training", split="validation", streaming=True)
+samples = load_dataset(
+    "awvmeijer/obs-ingest-global-hourly", "training", split="validation", streaming=True
+)
 print(next(iter(samples))["temp_c"][:6])
 ```
 
