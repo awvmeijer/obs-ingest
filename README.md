@@ -11,8 +11,9 @@ Values arrive packed with their quality codes, as in `+0261,1`. Sensors get stuc
 files are rewritten when late reports come in.
 
 **Status.** The whole archive, 1901 to 2025, has been processed once: 1.47 TB and 3.9 billion
-rows, on free hosted runners, with exact row accounting. Not yet done: the training-sample
-layer, a second data provider, and publishing the output dataset.
+rows, on free hosted runners, with exact row accounting. The training-sample layer and a
+batch loader exist and have been run on all of 2024. Not yet done: a second data provider, a
+daily incremental run, and publishing the output dataset.
 
 This is my first project with Apache Beam. It runs on free compute (a laptop and GitHub's
 hosted runners), not on a managed cluster. Written with AI-assisted programming.
@@ -159,6 +160,35 @@ machines. This archive does not need a cluster. It needs a partitioning that kee
 small, and then any runner that can run 125 independent pieces. On a managed runner the same
 graph would spread partitions across workers instead of across jobs.
 
+### Training samples
+
+Each partition is also cut into training samples: 72 consecutive hours of one station, six
+variables, with missing or flagged values left empty. A sample is kept when at least 90
+percent of its hours have a usable temperature. Stations are assigned to train, validation
+or test by a hash of the station ID, so no station is in two splits. The run manifest counts
+the samples and carries the mean and standard deviation per variable from the train split
+only.
+
+All of 2024, same kind of runner as above
+([record](../../tree/run-results/results/2026-12-14e-year-2024-training-2024)):
+
+| Measure | Value |
+| --- | --- |
+| Samples kept | 798,390 of 1,588,928 possible |
+| Train, validation, test | 632,915, 78,354, 87,121 |
+| Size on disk | 0.31 GB, one file per partition and split |
+| Whole job with this layer | 7 min 34 s (5 min 9 s without, on a different runner of the same type) |
+| Reading the train split once, one process | 2.6 s, 241,000 samples/s |
+| Reading it with four processes | 1.6 s, 405,000 samples/s |
+
+Half of the possible samples are dropped. I have not broken down why yet. A station that
+reports every three hours can never pass a 90 percent rule, so that is the first thing to
+check. The rule is a setting (`--window_min_coverage`), not a finding.
+
+The loader (`src/obs_ingest/loader.py`) yields numpy batches of shape (batch, 72, 6) with a
+mask. The read speed above is decoding and normalising only. Nothing was trained, and I have
+not measured it behind a real training loop.
+
 ## What broke so far
 
 - **A five-minute wall.** The first full-year run died at exactly 300 seconds with
@@ -173,6 +203,12 @@ graph would spread partitions across workers instead of across jobs.
   One connection to the bucket was far slower than that in development. Each partition now
   fetches its files on several threads and still consumes them in file order, so the output
   bytes did not change.
+- **An option that did nothing.** `--fetch_threads` was parsed and then never passed to the
+  worker, so every run used the default of 8. Found while adding the training layer, fixed.
+- **Seconds that were milliseconds.** The first version of the training step produced zero
+  samples on real data. It read the timestamp column as seconds, but the files store
+  milliseconds, so every row fell outside the year. The unit tests now build their input
+  with the real output schema.
 
 ## Output schema
 
@@ -198,11 +234,13 @@ One row per station and hour, sorted by station and time, in
 ```
 src/obs_ingest/
   adapters/      one module per data provider, all producing the same schema
-  transforms/    dedup and quality control, pure functions on Arrow tables
+  transforms/    dedup, quality control and training windows, pure functions on Arrow tables
+  loader.py      reads the training layer as numpy batches
   inventory.py   source listing, change detection, partition planning
   pipeline.py    the Beam graph and the command line
 tests/           unit tests on real and crafted bad rows, end-to-end runs
 baseline/        the same job in plain DuckDB, for comparison
+bench/           read-speed benchmark for the training layer
 scripts/         run summary and aggregation
 docs/            results.json, the combined numbers behind this page
 .github/         CI and the backfill workflow
@@ -214,6 +252,10 @@ docs/            results.json, the combined numbers behind this page
 - Station IDs that changed over time are not merged yet.
 - The stuck-sensor check will also flag real weather that holds a rounded value for a full
   day. The flag counts show how often that happens.
+- Training samples do not cross a year boundary, and a report that rounds to the first hour
+  of the next year is left out of them.
+- Wind direction is normalised like any other number, although it is an angle. A model
+  should use sine and cosine of it instead.
 - Not run on a managed cluster. The pipeline uses only portable Beam features, so that is a
   change of options, not a rewrite, but I have not done it.
 
