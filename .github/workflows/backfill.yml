@@ -101,6 +101,7 @@ jobs:
         continue-on-error: true
         if: needs.plan.outputs.limit_files == '0'
         run: |
+          set -o pipefail
           /usr/bin/time -v obs-crosscheck --output /mnt/out --year "${{ matrix.year }}" \
             2> >(tee crosscheck_time.log >&2) | tee crosscheck.json
           cp /mnt/out/crosscheck/year=${{ matrix.year }}/summary.json crosscheck_summary.json
@@ -109,6 +110,7 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
+          set -o pipefail
           obs-publish --output /mnt/out --year "${{ matrix.year }}" \
             --run_id "${{ needs.plan.outputs.request }}-${{ matrix.year }}" \
             --repo obs-ingest-global-hourly 2>&1 | tee publish.log
