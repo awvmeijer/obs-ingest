@@ -53,8 +53,11 @@ The source is already split by station and year, and every step that needs neigh
 (deduplication, spike and stuck-sensor checks) needs them per station. So the shuffle moves
 only file metadata, a few hundred bytes per file, and the heavy data stays inside one worker
 call per partition. A partition is a pure function of its input files, which is what makes
-retries, reruns and increments safe. The same graph runs unchanged on Beam's local runner and
-on any distributed runner.
+retries, reruns and increments safe. The graph uses only portable Beam features.
+
+The choices and what each one costs are in [docs/design.md](docs/design.md). What I expect
+would change on a managed runner such as Dataflow, which I have not run, is in
+[docs/managed-runner.md](docs/managed-runner.md).
 
 ## Run it
 
@@ -305,7 +308,7 @@ tests/           unit tests on real and crafted bad rows, end-to-end runs
 baseline/        the same job in plain DuckDB, for comparison
 bench/           read-speed benchmark for the training layer
 scripts/         run summary and aggregation
-docs/            results.json, the combined numbers behind this page
+docs/            results.json (the numbers behind this page), design notes, dataset card
 .github/         CI and the backfill workflow
 ```
 
