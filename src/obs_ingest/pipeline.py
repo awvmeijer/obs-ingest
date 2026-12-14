@@ -29,6 +29,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import apache_beam as beam
@@ -41,6 +42,7 @@ from apache_beam.transforms import combiners
 
 from obs_ingest import __version__, inventory
 from obs_ingest.adapters import isd_global_hourly
+from obs_ingest.adapters.base import ParseResult
 from obs_ingest.inventory import SourceFile
 from obs_ingest.sources import read_file
 from obs_ingest.transforms.dedup import dedup_hourly
@@ -66,6 +68,7 @@ class IngestOptions(PipelineOptions):
         parser.add_argument("--buckets", type=int, default=64, help="Partitions per year")
         parser.add_argument("--state", default=None, help="Inventory state file (local path)")
         parser.add_argument("--limit_files", type=int, default=0, help="Sample: first N files only")
+        parser.add_argument("--fetch_threads", type=int, default=8, help="Downloads per worker")
         parser.add_argument("--force", action="store_true", help="Ignore state, rebuild everything")
         parser.add_argument("--run_id", default=None, help="Run name, default is a timestamp")
 
@@ -117,9 +120,10 @@ class ProcessPartition(beam.DoFn):
     result depends only on the pinned input files.
     """
 
-    def __init__(self, source: str, output: str) -> None:
+    def __init__(self, source: str, output: str, fetch_threads: int = 8) -> None:
         self.source = source
         self.output = output
+        self.fetch_threads = fetch_threads
         self.c_rows_in = Metrics.counter("obs_ingest", "rows_in")
         self.c_rows_out = Metrics.counter("obs_ingest", "rows_out")
         self.c_rows_dead = Metrics.counter("obs_ingest", "rows_dead")
@@ -134,19 +138,25 @@ class ProcessPartition(beam.DoFn):
         )
         started = time.monotonic()
 
+        # Fetching is the slow part and is network-bound, so files are fetched and parsed on
+        # a few threads. pyarrow releases the GIL while it parses. Results come back in file
+        # order, so the output does not depend on which download finishes first.
+        def fetch_and_parse(f: SourceFile) -> tuple[int, ParseResult]:
+            data = read_file(self.source, f)
+            return len(data), isd_global_hourly.parse(data, f.key)
+
         tables: list[pa.Table] = []
         rows_in = rows_summary = rows_dead = bytes_in = 0
-        for f in files:
-            data = read_file(self.source, f)
-            bytes_in += len(data)
-            parsed = isd_global_hourly.parse(data, f.key)
-            rows_in += parsed.rows_in
-            rows_summary += parsed.summary_rows
-            rows_dead += len(parsed.dead)
-            for d in parsed.dead:
-                yield beam.pvalue.TaggedOutput(DEAD, json.dumps(d.as_dict(), sort_keys=True))
-            if parsed.table.num_rows:
-                tables.append(parsed.table)
+        with ThreadPoolExecutor(max_workers=self.fetch_threads) as pool:
+            for size, parsed in pool.map(fetch_and_parse, files):
+                bytes_in += size
+                rows_in += parsed.rows_in
+                rows_summary += parsed.summary_rows
+                rows_dead += len(parsed.dead)
+                for d in parsed.dead:
+                    yield beam.pvalue.TaggedOutput(DEAD, json.dumps(d.as_dict(), sort_keys=True))
+                if parsed.table.num_rows:
+                    tables.append(parsed.table)
 
         path = partition_path(self.output, year, bucket)
         if tables:
@@ -330,6 +340,7 @@ def main(argv: list[str] | None = None) -> int:
         "output": output,
         "years": years,
         "buckets": opts.buckets,
+        "fetch_threads": opts.fetch_threads,
         "run_id": run_id,
         "started_at": started.isoformat(timespec="seconds"),
         "runner": options.get_all_options().get("runner") or "DirectRunner",
