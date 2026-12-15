@@ -1,6 +1,7 @@
 """Download one day of raw Singapore real-time weather readings from data.gov.sg.
 
     python scripts/fetch_singapore_day.py 2026-12-13 out_dir
+    python scripts/fetch_singapore_day.py 2026-12-12 out_dir rainfall
 
 Writes every page of every variable as it came, one JSON file per page:
 out_dir/<variable>/<date>/page-000.json. No API key is needed for this volume.
@@ -20,7 +21,11 @@ BASE = "https://api-open.data.gov.sg/v2/real-time/api"
 VARIABLES = ("air-temperature", "relative-humidity", "wind-speed", "wind-direction", "rainfall")
 
 
-def get(url: str, attempts: int = 6) -> bytes:
+RETRIES = 0
+
+
+def get(url: str, attempts: int = 8) -> bytes:
+    global RETRIES
     for attempt in range(attempts):
         try:
             # The API refuses urllib's default client name.
@@ -35,7 +40,8 @@ def get(url: str, attempts: int = 6) -> bytes:
         except (urllib.error.URLError, TimeoutError, ConnectionError):
             if attempt == attempts - 1:
                 raise
-        time.sleep(2**attempt)
+        RETRIES += 1
+        time.sleep(min(60, 2**attempt))
     raise AssertionError("unreachable")
 
 
@@ -59,8 +65,10 @@ def fetch_day(variable: str, date: str, out: Path) -> int:
 
 def main() -> None:
     date, out = sys.argv[1], Path(sys.argv[2])
-    for variable in VARIABLES:
-        print(variable, fetch_day(variable, date, out), "pages")
+    started = time.monotonic()
+    for variable in sys.argv[3:] or VARIABLES:
+        print(date, variable, fetch_day(variable, date, out), "pages")
+    print(f"{date}: {time.monotonic() - started:.0f} s, {RETRIES} requests retried")
 
 
 if __name__ == "__main__":

@@ -50,6 +50,8 @@ crosscheck/year=YYYY/                                  comparison with GHCN-Dail
 _runs/year=YYYY/manifest.json                          inputs, counts, checksums, code commit
 _runs/year=YYYY/dead_letter.jsonl                      rows that could not be parsed
 _state/year=YYYY/inventory.jsonl                       source files and checksums used
+providers/singapore/analysis/date=YYYY-MM-DD.parquet   second provider, same columns, added nightly
+providers/singapore/raw/YYYY-MM-DD.tar.gz              its raw response pages as fetched
 ```
 
 A bucket is a fixed group of stations: `crc32(station_id) % 64`.
@@ -130,7 +132,7 @@ duckdb.sql("""
 
 - Row accounting is exact for every partition and in total: rows read = rows kept + extra
   reports + provider summary rows + unreadable rows.
-- The archive was processed twice from the source, on different machines. All 6,429 analysis
+- The archive was processed three times from the source, on different machines. All 6,429 analysis
   files had the same checksum both times.
 - Daily maximum and minimum temperature from this data were compared with GHCN-Daily for up
   to 1,394 United States stations and 16.9 million station-days. The hourly maximum is on

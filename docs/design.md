@@ -67,7 +67,7 @@ Same input files and same library versions give the same Parquet bytes. Files ar
 sorted order even though they are fetched in parallel, and output settings are fixed. The
 manifest stores a checksum per output file.
 
-- Gain: "did anything change" is a checksum comparison. Two full runs of the archive on
+- Gain: "did anything change" is a checksum comparison. Three full runs of the archive on
   different machines produced 6,429 identical files.
 - Cost: a new pyarrow version can change the bytes without changing the data. The manifest
   records the pyarrow version for that reason.

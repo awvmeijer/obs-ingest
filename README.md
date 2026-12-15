@@ -20,10 +20,11 @@ Values arrive packed with their quality codes, as in `+0261,1`. Sensors get stuc
 | Input processed | 711,411 files, 1.47 TB, 3.9 billion rows, 1901 to 2025 |
 | Output | 2.74 billion hourly rows and 23.2 million training samples, 37.2 GB of Parquet |
 | Row accounting | exact: every input row is kept, counted as left out, or in the dead-letter file |
-| Reproducibility | two full runs on different machines, all 6,429 output files byte-identical |
+| Reproducibility | three full runs on different machines, all 6,429 output files byte-identical |
 | Independent check | 16.9 million station-days against GHCN-Daily, 89% of daily maxima within 1 C |
 | Compute | 125 jobs on free hosted runners, about 30 minutes wall-clock, no money spent |
-| Tests | 41, on real station files and crafted bad rows, plus a live sample run in CI |
+| Second provider | Singapore's per-minute feed in the same schema, built and published every night |
+| Tests | 51, on real station files and crafted bad rows, plus a live sample run in CI |
 
 ## System overview
 
@@ -31,7 +32,8 @@ Values arrive packed with their quality codes, as in `+0261,1`. Sensors get stuc
 flowchart LR
   subgraph SRC["Public sources"]
     ISD["NOAA Global Hourly<br/>711,411 CSV files, 1.47 TB"]
-    GHCN["GHCN-Daily<br/>second provider"]
+    GHCN["GHCN-Daily<br/>independent check"]
+    SG["Singapore real-time feed<br/>second provider, per minute"]
   end
 
   subgraph JOB["One job per year, 125 jobs on free hosted runners"]
@@ -52,7 +54,13 @@ flowchart LR
     REP["Agreement report<br/>16.9 million station-days"]
   end
 
+  subgraph DAY["Every night, one small job"]
+    SGP["Singapore daily pipeline<br/>assemble, one report per hour,<br/>quality flags, rebuild only changed days"]
+  end
+
   ISD --> INV
+  SG --> SGP
+  SGP --> HUB
   GHCN --> XC
   BEAM --> AN
   BEAM --> MAN
@@ -70,7 +78,8 @@ flowchart LR
 | Part | Where | What it does |
 | --- | --- | --- |
 | Inventory | `src/obs_ingest/inventory.py` | Lists the source, records a checksum per file, picks the partitions to rebuild |
-| Provider adapter | `src/obs_ingest/adapters/` | Turns one provider's files into the common schema, with dead letters for bad rows |
+| Provider adapters | `src/obs_ingest/adapters/` | Turn one provider's files into the common schema, with dead letters for bad rows |
+| Daily pipeline | `src/obs_ingest/singapore_daily.py` | A third Beam pipeline: the second provider, one file per day, rebuilt only when readings changed |
 | Main pipeline | `src/obs_ingest/pipeline.py` | The Beam graph: one worker call per (year, station bucket) |
 | Dedup and quality control | `src/obs_ingest/transforms/` | One report per station and hour, flag bits per value |
 | Training windows | `src/obs_ingest/transforms/window.py` | 72-hour samples, split by station, normalisation statistics |
@@ -87,9 +96,10 @@ flowchart LR
 [Output schema](#output-schema) ·
 [Known limits](#known-limits)
 
-**Status.** The whole archive has been processed twice. Not yet done: a second provider in
-the main schema, merging station IDs that changed, and a scheduled incremental run (see
-Known limits for why). The published dataset is private for now.
+**Status.** The whole archive has been processed three times with identical output. A
+second provider runs every night. Not yet done: merging station IDs that changed, and a
+training layer for stations that report every three hours. The published dataset is private
+for now.
 
 This is my first project with Apache Beam. It runs on free hosted runners, not on a managed
 cluster. Written with AI-assisted programming.
@@ -177,8 +187,8 @@ manifests on the `run-results` branch, combined by `scripts/aggregate_runs.py` i
 | Wall-clock time, second run | 30 minutes, no failed years, with the three extra steps below |
 | Money spent | 0 |
 
-The second run was a full rerun from the source, on different machines, hours later. All
-6,429 output files have the same checksum as in the first run.
+The second and third runs were full reruns from the source, on different machines, hours
+apart. All 6,429 output files have the same checksum in all three runs.
 
 The one dead letter in 3.9 billion rows is a 1991 row with binary junk in its remarks field.
 It is kept, with its reason, in the run record.
@@ -326,6 +336,51 @@ the local day from the station's longitude, not from its legal time zone. It say
 units, timestamps and dedup rule are sound for those stations. It does not validate the
 other variables or the rest of the world.
 
+### A second provider, every night
+
+`src/obs_ingest/adapters/singapore_realtime.py` reads Singapore's real-time weather feed
+(data.gov.sg). It is shaped nothing like the first provider: one response page holds one
+variable for all stations, readings come once a minute, rain comes as five-minute totals
+from a larger set of stations, and there is no pressure or dew point. The adapter joins the
+pages into one row per station and minute. From there the same dedup, quality control and
+output schema apply.
+
+What the second provider forced:
+
+- The first pipeline assumes one file is one station and one year. That is a property of
+  the first provider, not of the problem. The second provider got its own small pipeline
+  with a day as the unit, and reuses the schema, the dedup rule, the quality checks, the
+  writer and the accounting.
+- Accounting is by reading here. Every station value in every page is used in a row, a
+  duplicate, part of an hour of rain with a missing step, a reading after 23:30 that belongs
+  to the next day's first hour, or a dead letter. The run fails otherwise.
+- A day is rebuilt only when its parsed readings changed. The checksum is over the readings,
+  not the raw bytes, so a different page split is not a change and a corrected value is.
+- A changed unit is refused, not converted. Wind arrives in knots. If the feed ever says
+  anything else, every reading of that page goes to the dead-letter file.
+
+First run on a hosted runner, two days
+([record](../../tree/run-results/results/singapore-20261215T032358Z)):
+
+| Measure | Value |
+| --- | --- |
+| Readings in | 246,816 from 488 pages |
+| Used in rows | 240,417 |
+| Belong to the next day's first hour | 6,205 |
+| Rain steps of an incomplete hour | 194 |
+| Duplicates, dead letters | 0, 0 |
+| Station-minute rows assembled | 56,971 |
+| Hourly rows out | 4,323 for 92 stations |
+| Build time | 6 seconds. Fetching the pages took 22 minutes, see below |
+
+The real data has gaps: three one-minute readings were missing for every station on the
+sample day, each at 12 minutes past the hour.
+
+A workflow runs this every night at 01:30 Singapore time for the last two full days, so a
+late or corrected reading for the day before leads to a rebuild of that one day. An hourly
+value is the reading nearest the hour, not an average. Dew point is derived from temperature
+and relative humidity, not measured.
+
 ### Published dataset
 
 Each year job uploads its output to a dataset repository on the Hugging Face Hub, one commit
@@ -358,6 +413,10 @@ year replaces exactly that year. The repository is private for now.
   The rerun of 40 years right after it did not: 20 years waited and then gave up. Worse,
   those jobs still showed green, because the upload was piped into `tee` and the pipe hid
   the exit code. The step now fails properly, and the 20 years were uploaded again later.
+- **The second provider's API refused the first request.** It answers 403 to the default
+  client name of Python's standard library. Fixed by sending a client name. Then it limited
+  the request rate: 732 pages took 22 minutes because of waits and retries. The nightly job
+  now fetches 500 pages instead and reports how many requests it had to retry.
 - **An option that did nothing.** `--fetch_threads` was parsed and then never passed to the
   worker, so every run used the default of 8. Found while adding the training layer, fixed.
 - **Seconds that were milliseconds.** The first version of the training step produced zero
@@ -392,6 +451,7 @@ src/obs_ingest/
   transforms/    dedup, quality control and training windows, pure functions on Arrow tables
   loader.py      reads the training layer as numpy batches
   crosscheck.py  second Beam pipeline: daily extremes joined with GHCN-Daily
+  singapore_daily.py  third Beam pipeline: the second provider, one file per day
   publish.py     uploads one year to the dataset repository, one commit per year
   inventory.py   source listing, change detection, partition planning
   pipeline.py    the Beam graph and the command line
@@ -405,12 +465,14 @@ docs/            results.json (the numbers behind this page), design notes, data
 
 ## Known limits
 
-- One provider in the main schema so far. The adapter contract is in `adapters/base.py`.
-  GHCN-Daily is read only by the cross-check.
-- No scheduled daily run. The incremental logic is there and tested (only partitions with a
-  new, changed or removed file are rebuilt), but as of December 2026 the source bucket has
-  no files for 2026 and the 2025 files I sampled were last written in October 2025. A daily
-  job on this source would have nothing to do, so I did not set one up.
+- Two providers, two pipelines. The archive pipeline and the daily pipeline share the
+  schema and the transforms but not the graph. A third provider would show whether a common
+  graph is worth building.
+- The nightly run covers the second provider only. For the first provider the incremental
+  logic is there and tested (only partitions with a new, changed or removed file are
+  rebuilt), but as of December 2026 its bucket has no files for 2026 and the 2025 files I
+  sampled were last written in October 2025, so a nightly job would have nothing to do.
+- The second provider has no training layer, and its nightly job has run only a few times.
 - Station IDs that changed over time are not merged yet.
 - The stuck-sensor check will also flag real weather that holds a rounded value for a full
   day. The flag counts show how often that happens.
@@ -423,5 +485,10 @@ docs/            results.json (the numbers behind this page), design notes, data
 
 ## Data
 
-NOAA Global Hourly (Integrated Surface Database), from the NOAA Open Data Dissemination
-bucket `noaa-global-hourly-pds` on AWS. NOAA data is open for any use.
+- NOAA Global Hourly (Integrated Surface Database), from the NOAA Open Data Dissemination
+  bucket `noaa-global-hourly-pds` on AWS.
+- NOAA GHCN-Daily, from the bucket `noaa-ghcn-pds` on AWS, for the cross-check.
+- Real-time weather readings from the National Environment Agency of Singapore, through
+  data.gov.sg.
+
+Each provider has its own terms of use. Check them before reusing the data.

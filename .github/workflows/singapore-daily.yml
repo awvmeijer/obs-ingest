@@ -62,9 +62,11 @@ jobs:
         run: |
           # Each day also needs the rain of the last hour of the day before it.
           for d in $(echo "$DATES" | tr ',' ' '); do
-            for day in "$(date -d "$d -1 day" +%F)" "$d"; do
-              [ -d "raw/air-temperature/$day" ] || python scripts/fetch_singapore_day.py "$day" raw
-            done
+            python scripts/fetch_singapore_day.py "$d" raw
+          done
+          for d in $(echo "$DATES" | tr ',' ' '); do
+            before=$(date -d "$d -1 day" +%F)
+            [ -d "raw/rainfall/$before" ] || python scripts/fetch_singapore_day.py "$before" raw rainfall
           done
           du -sh raw
       - name: Run the pipeline
