@@ -23,11 +23,14 @@ VARIABLES = ("air-temperature", "relative-humidity", "wind-speed", "wind-directi
 def get(url: str, attempts: int = 6) -> bytes:
     for attempt in range(attempts):
         try:
-            with urllib.request.urlopen(url, timeout=60) as resp:
+            # The API refuses urllib's default client name.
+            request = urllib.request.Request(url, headers={"User-Agent": "obs-ingest/0.1"})
+            with urllib.request.urlopen(request, timeout=60) as resp:
                 body: bytes = resp.read()
             return body
         except urllib.error.HTTPError as exc:
             if exc.code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
+                print(exc.code, exc.read()[:500], file=sys.stderr)
                 raise
         except (urllib.error.URLError, TimeoutError, ConnectionError):
             if attempt == attempts - 1:
