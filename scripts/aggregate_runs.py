@@ -60,6 +60,10 @@ def combine_training(by_year: dict[int, dict[str, Any]]) -> dict[str, Any] | Non
         "windows_kept": sum(t["windows_kept"] for t in parts),
         "samples": {s: sum(t["samples"][s] for t in parts) for s in parts[0]["samples"]},
         "output_bytes": sum(t["output_bytes"] for t in parts),
+        "coverage": {
+            label: sum(t.get("coverage", {}).get(label, 0) for t in parts)
+            for label in parts[-1].get("coverage", {})
+        },
         "normalisation": stats,
     }
 
@@ -183,6 +187,13 @@ def main() -> None:
         )
         print(f"| Train, validation, test | {n['train']:,}, {n['validation']:,}, {n['test']:,} |")
         print(f"| Size | {training['output_bytes'] / 1e9:,.2f} GB |")
+        covered = sum(training["coverage"].values())
+        if covered:
+            print("\n| Hours with a usable temperature | Possible samples | Share |")
+            print("| --- | --- | --- |")
+            for label, count in training["coverage"].items():
+                name = "none" if label == "0" else f"{label}%"
+                print(f"| {name} | {count:,} | {count / covered:.1%} |")
     if crosscheck:
         print("\n| Decade | Stations | Days compared | Max: mean diff | Max: within 1 C "
               "| Min: mean diff | Min: within 1 C |")  # fmt: skip

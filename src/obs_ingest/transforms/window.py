@@ -43,6 +43,12 @@ DEFAULT_EXCLUDE = (
 )
 
 
+# Bins for the coverage breakdown: no usable hour at all, then steps of ten percent.
+COVERAGE_EDGES = [0.0, 1e-9, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0 + 1e-9]
+COVERAGE_LABELS = ("0", "0-10", "10-20", "20-30", "30-40", "40-50", "50-60", "60-70", "70-80",
+                   "80-90", "90-100")  # fmt: skip
+
+
 @dataclass(frozen=True)
 class WindowConfig:
     hours: int = 72
@@ -76,6 +82,8 @@ class WindowResult:
     windows_kept: int
     # Per variable: count, sum and sum of squares over the train split, for normalisation.
     moments: dict[str, tuple[int, float, float]]
+    # Possible windows by share of hours with a usable temperature. See COVERAGE_LABELS.
+    coverage_counts: list[int]
 
 
 def build_windows(table: pa.Table, year: int, config: WindowConfig) -> WindowResult:
@@ -85,7 +93,7 @@ def build_windows(table: pa.Table, year: int, config: WindowConfig) -> WindowRes
     empty = {s: out_schema.empty_table() for s in SPLITS}
     moments = {v: (0, 0.0, 0.0) for v in TRAIN_VARIABLES}
     if table.num_rows == 0:
-        return WindowResult(empty, 0, 0, moments)
+        return WindowResult(empty, 0, 0, moments, [0] * len(COVERAGE_LABELS))
 
     year_start = int(np.datetime64(f"{year}-01-01T00:00:00", "s").astype("int64"))
     year_end = int(np.datetime64(f"{year + 1}-01-01T00:00:00", "s").astype("int64"))
@@ -123,6 +131,7 @@ def build_windows(table: pa.Table, year: int, config: WindowConfig) -> WindowRes
     keep = coverage >= config.min_coverage
     has_data = np.isfinite(grids["temp_c"]).any(axis=1)
     windows_possible = int(has_data.sum()) * len(starts)
+    coverage_counts = np.histogram(coverage[has_data], bins=COVERAGE_EDGES)[0].tolist()
 
     st_idx, win_idx = np.nonzero(keep)
     splits = np.array([split_of(n) for n in names])
@@ -150,7 +159,7 @@ def build_windows(table: pa.Table, year: int, config: WindowConfig) -> WindowRes
                 moments[v] = (int(finite.size), float(finite.sum()), float((finite**2).sum()))
         tables[split] = pa.table(columns, schema=out_schema)
 
-    return WindowResult(tables, windows_possible, int(keep.sum()), moments)
+    return WindowResult(tables, windows_possible, int(keep.sum()), moments, coverage_counts)
 
 
 def finish_moments(moments: dict[str, tuple[int, float, float]]) -> dict[str, dict[str, float]]:

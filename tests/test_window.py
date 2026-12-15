@@ -8,6 +8,7 @@ import pytest
 
 from obs_ingest import schema
 from obs_ingest.transforms.window import (
+    COVERAGE_LABELS,
     SPLITS,
     TRAIN_VARIABLES,
     WindowConfig,
@@ -83,6 +84,11 @@ def test_gaps_and_flagged_values_become_nan_and_thin_windows_are_dropped() -> No
     assert result.windows_kept == samples.num_rows == 1
     temp = np.array(samples["temp_c"][0].as_py(), dtype="float64")
     assert np.isnan(temp[5]) and np.isnan(temp[40])
+    # One window at 70 of 72 hours, one at 36 of 72, and the rest of the year empty.
+    counts = dict(zip(COVERAGE_LABELS, result.coverage_counts, strict=True))
+    assert counts["90-100"] == 1 and counts["50-60"] == 1
+    assert counts["0"] == result.windows_possible - 2
+    assert sum(result.coverage_counts) == result.windows_possible
     assert np.nansum(temp) == pytest.approx(700.0)
 
 

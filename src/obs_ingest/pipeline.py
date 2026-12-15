@@ -49,6 +49,7 @@ from obs_ingest.sources import read_file
 from obs_ingest.transforms.dedup import dedup_hourly
 from obs_ingest.transforms.qc import apply_qc, flag_counts
 from obs_ingest.transforms.window import (
+    COVERAGE_LABELS,
     SPLITS,
     TRAIN_VARIABLES,
     WindowConfig,
@@ -289,6 +290,7 @@ class ProcessPartition(beam.DoFn):
             "output_bytes": out_bytes,
             "output_sha256": sha,
             "moments": {v: list(m) for v, m in result.moments.items()} if result else {},
+            "coverage_counts": result.coverage_counts if result else [0] * len(COVERAGE_LABELS),
         }
 
 
@@ -322,6 +324,10 @@ def merge_training(
         "samples": {s: sum(t["samples"][s] for t in done) for s in SPLITS},
         "output_bytes": sum(t["output_bytes"] for t in done),
         "moments": {v: list(m) for v, m in moments.items()},
+        "coverage": {
+            label: sum(t["coverage_counts"][i] for t in done)
+            for i, label in enumerate(COVERAGE_LABELS)
+        },
         "normalisation": finish_moments(moments),
     }
 
