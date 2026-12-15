@@ -1,0 +1,47 @@
+WARNING:root:apitools not found, and bigquery client libraries are not available despite the import not raising an ImportError.
+WARNING:apache_beam.utils.subprocess_server:Really starting service at localhost:48753 with cmd: ('/home/runner/.apache_beam/cache/prism/bin/apache_beam-v2.78.0-prism-linux-amd64', '--job_port', '48753', '--log_level', 'info', '--log_kind', 'json', '--serve_http=false')
+INFO:PrismRunner:Serving JobManagement (endpoint='localhost:48753')
+INFO:PrismRunner:pipeline done! (job='job-001[job]')
+WARNING:apache_beam.utils.subprocess_server:Really destroying service at localhost:48753 with cmd: ('/home/runner/.apache_beam/cache/prism/bin/apache_beam-v2.78.0-prism-linux-amd64', '--job_port', '48753', '--log_level', 'info', '--log_kind', 'json', '--serve_http=false')
+Exception in thread read_state:
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/threading.py", line 1012, in run
+    self._target(*self._args, **self._kwargs)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/apache_beam/runners/worker/sdk_worker.py", line 1095, in pull_responses
+    for response in responses:
+                    ^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/grpc/_channel.py", line 547, in __next__
+    return self._next()
+           ^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/grpc/_channel.py", line 965, in _next
+    raise self
+grpc._channel._MultiThreadedRendezvous: <_MultiThreadedRendezvous of RPC that terminated with:
+	status = StatusCode.UNAVAILABLE
+	details = "Stream removed (recvmsg:Connection reset by peer (104))"
+	debug_error_string = "UNAVAILABLE:Stream removed (recvmsg:Connection reset by peer (104))"
+>
+	Command being timed: "obs-crosscheck --output /mnt/out --year 1935"
+	User time (seconds): 4.80
+	System time (seconds): 0.69
+	Percent of CPU this job got: 83%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:06.56
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1010932
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1
+	Minor (reclaiming a frame) page faults: 328187
+	Voluntary context switches: 9397
+	Involuntary context switches: 400
+	Swaps: 0
+	File system inputs: 128
+	File system outputs: 16
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

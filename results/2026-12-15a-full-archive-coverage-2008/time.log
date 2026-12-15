@@ -1,0 +1,31 @@
+WARNING:root:apitools not found, and bigquery client libraries are not available despite the import not raising an ImportError.
+WARNING:apache_beam.utils.subprocess_server:Really starting service at localhost:47075 with cmd: ('/home/runner/.apache_beam/cache/prism/bin/apache_beam-v2.78.0-prism-linux-amd64', '--job_port', '47075', '--log_level', 'info', '--log_kind', 'json', '--serve_http=false')
+INFO:PrismRunner:Serving JobManagement (endpoint='localhost:47075')
+INFO:PrismRunner:pipeline is running (job='job-001[job]')
+INFO:PrismRunner:pipeline is running (job='job-001[job]')
+INFO:PrismRunner:pipeline is running (job='job-001[job]')
+INFO:PrismRunner:pipeline done! (job='job-001[job]')
+WARNING:apache_beam.utils.subprocess_server:Really destroying service at localhost:47075 with cmd: ('/home/runner/.apache_beam/cache/prism/bin/apache_beam-v2.78.0-prism-linux-amd64', '--job_port', '47075', '--log_level', 'info', '--log_kind', 'json', '--serve_http=false')
+	Command being timed: "obs-ingest --years 2008 --output /mnt/out --limit_files 0 --run_id 2026-12-15a-full-archive-coverage-2008"
+	User time (seconds): 403.42
+	System time (seconds): 154.73
+	Percent of CPU this job got: 275%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:22.90
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 7561392
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 10
+	Minor (reclaiming a frame) page faults: 9332567
+	Voluntary context switches: 12090092
+	Involuntary context switches: 2174655
+	Swaps: 0
+	File system inputs: 8152
+	File system outputs: 1775880
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

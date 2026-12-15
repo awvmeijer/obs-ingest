@@ -1,0 +1,23 @@
+{
+ "split": "train",
+ "files": 64,
+ "bytes_on_disk": 22349509,
+ "batch_size": 256,
+ "cpu_count": 4,
+ "one_reader": {
+  "samples": 64750,
+  "batches": 283,
+  "values": 27972000,
+  "observed": 23693397,
+  "checksum": 16.986042210715823,
+  "seconds": 0.399180183999988,
+  "samples_per_second": 162207.45065842735,
+  "decoded_mb_per_second": 280.29447473776247
+ },
+ "many_readers": {
+  "readers": 4,
+  "samples": 64750,
+  "seconds": 0.23102072000000362,
+  "samples_per_second": 280277.89022559964
+ }
+}
