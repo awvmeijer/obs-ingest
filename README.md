@@ -267,9 +267,25 @@ it, on three different runners of the same type. I have not separated the cost o
 layer from the difference between runners.
 
 Most possible samples are dropped: half in 2024, almost three quarters over the whole
-archive. I have not broken down why yet. A station that reports every three hours can never
-pass a 90 percent rule, so that is the first thing to check. The rule is a setting
-(`--window_min_coverage`), not a finding.
+archive. The pipeline counts every possible sample by the share of its 72 hours that have a
+usable temperature:
+
+| Hours with a usable temperature | Possible samples | Share |
+| --- | --- | --- |
+| none | 12,212,741 | 14.4% |
+| up to 30% | 28,278,784 | 33.4% |
+| 30 to 40% | 13,285,245 | 15.7% |
+| 40 to 90% | 7,761,095 | 9.2% |
+| 90 to 100% (kept) | 23,150,608 | 27.3% |
+
+So the samples split into two groups with little in between. The 30 to 40 percent band is
+where a station that reports every three hours falls (one hour in three). I have not
+checked that this is the only cause. "None" is a station with data somewhere in the year
+but nothing in that window, for example one that was active for part of the year. Lowering the rule from 90 to 40
+percent would add only 9 percent of the possible samples. Using the three-hourly stations
+needs a different sample design (a three-hour grid), not a looser threshold. In 2024 half
+of all possible samples pass, in 1975 only 11 percent. The rule is a setting
+(`--window_min_coverage`).
 
 The loader (`src/obs_ingest/loader.py`) yields numpy batches of shape (batch, 72, 6) with a
 mask. The read speed above is decoding and normalising only. Nothing was trained, and I have

@@ -94,7 +94,8 @@ runner would change.
 
 ## What I would do next
 
-- Break down why three quarters of possible training samples fail the coverage rule.
+- Build a second training layer on a three-hour grid, for the stations that report every
+  three hours. They are 16 percent of all possible samples and the hourly rule drops them.
 - Merge station IDs that changed over time, using NOAA's station history file.
 - Add a second provider to the main schema through the adapter contract.
 - Run the same graph on a managed runner once, to replace the reasoning in

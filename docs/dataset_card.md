@@ -87,7 +87,8 @@ crossing a year boundary.
 | `temp_c`, `dewpoint_c`, `slp_hpa`, `wind_speed_ms`, `wind_dir_deg`, `precip_mm` | 72 hourly values each. Empty where the hour is missing or the value carries a flag |
 
 A sample is kept when at least 90 percent of its hours have a usable temperature. That rule
-drops almost three quarters of all possible samples. The split is by a hash of the station ID,
+keeps 27 percent of all possible samples. Stations that report every three hours never pass
+it. The split is by a hash of the station ID,
 so a station is in one split only.
 
 Mean and standard deviation over the train split:
