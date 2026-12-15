@@ -133,7 +133,7 @@ duckdb.sql("""
 - Row accounting is exact for every partition and in total: rows read = rows kept + extra
   reports + provider summary rows + unreadable rows.
 - The archive was processed three times from the source, on different machines. All 6,429 analysis
-  files had the same checksum both times.
+  files had the same checksum every time.
 - Daily maximum and minimum temperature from this data were compared with GHCN-Daily for up
   to 1,394 United States stations and 16.9 million station-days. The hourly maximum is on
   average 0.36 C lower and within 1 C on 89 percent of days. The hourly minimum is 0.40 C
