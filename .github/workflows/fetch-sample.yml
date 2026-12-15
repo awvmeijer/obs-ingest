@@ -1,0 +1,42 @@
+name: fetch-sample
+
+# Fetches one day of raw Singapore readings and commits it to the run-results branch,
+# for building and testing the adapter. Triggered by a file under runs/sample-requests/
+# that holds the date.
+
+on:
+  push:
+    branches: [main]
+    paths: ["runs/sample-requests/*"]
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch
+        run: |
+          file=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'runs/sample-requests/*' | sort | tail -1)
+          date=$(tr -d '[:space:]' < "$file")
+          python scripts/fetch_singapore_day.py "$date" /tmp/sample
+          du -sh /tmp/sample; find /tmp/sample -type f | wc -l
+          echo "DATE=$date" >> "$GITHUB_ENV"
+      - name: Commit to run-results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin run-results
+          git checkout -q run-results
+          mkdir -p samples/singapore
+          cp -r /tmp/sample/* samples/singapore/
+          git add -f samples
+          git commit -qm "Singapore raw sample for $DATE" || exit 0
+          git push origin run-results
