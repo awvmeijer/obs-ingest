@@ -1,0 +1,113 @@
+name: singapore-daily
+
+# Every day: fetch yesterday's Singapore readings, build the day, publish it.
+# The day before is fetched and checked again, so a late or corrected reading triggers a
+# rebuild of that day and nothing else.
+
+on:
+  schedule:
+    - cron: "30 17 * * *" # 01:30 in Singapore
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "Days to build, comma separated (default: the last two full days)"
+        required: false
+  push:
+    branches: [main]
+    paths: ["runs/singapore-requests/*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: singapore-daily
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install ".[publish]"
+      - name: Pick the days
+        env:
+          IN_DATES: ${{ github.event.inputs.dates }}
+        run: |
+          dates="$IN_DATES"
+          if [ -z "$dates" ] && [ "${{ github.event_name }}" = "push" ]; then
+            file=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'runs/singapore-requests/*' | sort | tail -1)
+            dates=$(tr -d '[:space:]' < "$file")
+          fi
+          if [ -z "$dates" ]; then
+            dates="$(TZ=Asia/Singapore date -d '2 days ago' +%F),$(TZ=Asia/Singapore date -d 'yesterday' +%F)"
+          fi
+          echo "DATES=$dates" >> "$GITHUB_ENV"
+          echo "RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)" >> "$GITHUB_ENV"
+          echo "days: $dates"
+      - name: Restore the state of earlier runs
+        run: |
+          mkdir -p out/providers/singapore/_state
+          git fetch -q origin run-results
+          git show origin/run-results:state/singapore/days.json \
+            > out/providers/singapore/_state/days.json 2>/dev/null \
+            || rm -f out/providers/singapore/_state/days.json
+      - name: Fetch raw pages
+        run: |
+          # Each day also needs the rain of the last hour of the day before it.
+          for d in $(echo "$DATES" | tr ',' ' '); do
+            for day in "$(date -d "$d -1 day" +%F)" "$d"; do
+              [ -d "raw/air-temperature/$day" ] || python scripts/fetch_singapore_day.py "$day" raw
+            done
+          done
+          du -sh raw
+      - name: Run the pipeline
+        run: |
+          set -o pipefail
+          obs-singapore --raw raw --output out --dates "$DATES" --trust_state \
+            --run_id "$RUN_ID" | tee result.json
+          {
+            echo "### Singapore daily, days $DATES"
+            echo '```json'
+            cat result.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the raw pages of rebuilt days
+        run: |
+          mkdir -p out/providers/singapore/raw
+          for f in out/providers/singapore/analysis/date=*.parquet; do
+            [ -e "$f" ] || continue
+            d=$(basename "$f" .parquet | sed 's/^date=//')
+            tar -czf "out/providers/singapore/raw/$d.tar.gz" --sort=name --mtime='2000-01-01' \
+              --owner=0 --group=0 --numeric-owner -C raw $(cd raw && ls -d */"$d")
+          done
+      - name: Publish to the Hugging Face Hub
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          set -o pipefail
+          obs-publish --output out --folder providers/singapore --run_id "$RUN_ID" \
+            --repo obs-ingest-global-hourly 2>&1 | tee publish.log
+      - name: Record the run and the state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp -r out/providers/singapore/_runs/"$RUN_ID" /tmp/record
+          cp out/providers/singapore/_state/days.json /tmp/days.json
+          cp publish.log /tmp/record/publish.log
+          git checkout -q run-results
+          mkdir -p "results/singapore-$RUN_ID" state/singapore
+          cp /tmp/record/* "results/singapore-$RUN_ID/"
+          cp /tmp/days.json state/singapore/days.json
+          git add -f results state
+          git commit -qm "Singapore daily $RUN_ID ($DATES)" || exit 0
+          for attempt in 1 2 3; do
+            git push origin run-results && break
+            git pull --rebase origin run-results
+          done

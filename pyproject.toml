@@ -25,6 +25,7 @@ publish = ["huggingface_hub>=0.30"]
 obs-ingest = "obs_ingest.pipeline:main"
 obs-crosscheck = "obs_ingest.crosscheck:main"
 obs-publish = "obs_ingest.publish:main"
+obs-singapore = "obs_ingest.singapore_daily:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/obs_ingest"]

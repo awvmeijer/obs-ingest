@@ -117,16 +117,42 @@ def publish(root: Path, year: int, run_id: str, repo: str, attempts: int = 8) ->
     return {"files_uploaded": len(uploads), "files_deleted": len(deletes), "bytes": size}
 
 
+def publish_folder(root: Path, folder: str, repo: str, message: str) -> dict[str, int]:
+    """Upload every file under root/folder in one commit, keeping paths. Nothing is deleted."""
+    from huggingface_hub import CommitOperationAdd, HfApi
+
+    api = HfApi(token=os.environ["HF_TOKEN"])
+    if "/" not in repo:
+        repo = f"{api.whoami()['name']}/{repo}"
+    files = sorted(p for p in (root / folder).rglob("*") if p.is_file())
+    files = [p for p in files if not p.name.endswith(".tmp")]
+    if not files:
+        return {"files_uploaded": 0, "files_deleted": 0, "bytes": 0}
+    operations = [
+        CommitOperationAdd(path_in_repo=p.relative_to(root).as_posix(), path_or_fileobj=str(p))
+        for p in files
+    ]
+    api.create_commit(repo, operations, commit_message=message, repo_type="dataset")
+    size = sum(p.stat().st_size for p in files)
+    return {"files_uploaded": len(files), "files_deleted": 0, "bytes": size}
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--output", required=True)
-    ap.add_argument("--year", type=int, required=True)
+    ap.add_argument("--year", type=int, default=None, help="Publish one year of the archive")
+    ap.add_argument("--folder", default=None, help="Or: publish everything under this folder")
     ap.add_argument("--run_id", required=True)
     ap.add_argument("--repo", required=True, help="<dataset name> or <user>/<dataset name>")
     args = ap.parse_args(argv)
     started = time.monotonic()
-    result = publish(Path(args.output), args.year, args.run_id, args.repo)
+    if (args.year is None) == (args.folder is None):
+        ap.error("give exactly one of --year and --folder")
+    if args.folder is not None:
+        result = publish_folder(Path(args.output), args.folder, args.repo, f"Run {args.run_id}")
+    else:
+        result = publish(Path(args.output), args.year, args.run_id, args.repo)
     log.info(
         "published %d files (%.2f GB), deleted %d, in %.0f s",
         result["files_uploaded"],
