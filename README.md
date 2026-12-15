@@ -1,23 +1,98 @@
 # obs-ingest
 
+[![ci](https://github.com/awvmeijer/obs-ingest/actions/workflows/ci.yml/badge.svg)](https://github.com/awvmeijer/obs-ingest/actions/workflows/ci.yml)
+![python](https://img.shields.io/badge/python-3.10%20to%203.13-blue)
+![license](https://img.shields.io/badge/license-MIT-green)
+
 An Apache Beam pipeline that turns the public archive of global hourly weather station
-reports into a clean dataset with one row per station and hour, ready to cut into training
-samples.
+reports into a clean dataset with one row per station and hour, and into training samples
+cut from it.
 
 The input is NOAA's Global Hourly archive (Integrated Surface Database): about 13,000
 station files and 52 GB of CSV for 2024 alone, with records back to 1901. It is real
 observation data with real faults. Stations send two or three reports for the same hour.
 Values arrive packed with their quality codes, as in `+0261,1`. Sensors get stuck.
 
-**Status.** The whole archive, 1901 to 2025, has been processed twice: 1.47 TB and 3.9 billion
-rows each time, on free hosted runners, with exact row accounting and byte-identical output.
-The second run also cut 23 million training samples, compared 16.9 million station-days
-with a second NOAA dataset, and uploaded everything to a dataset repository. Not yet done: a
-second provider in the main schema, merging station IDs that changed, and a scheduled
-incremental run (see Known limits for why).
+## At a glance
 
-This is my first project with Apache Beam. It runs on free compute (a laptop and GitHub's
-hosted runners), not on a managed cluster. Written with AI-assisted programming.
+| | |
+| --- | --- |
+| Input processed | 711,411 files, 1.47 TB, 3.9 billion rows, 1901 to 2025 |
+| Output | 2.74 billion hourly rows and 23.2 million training samples, 37.2 GB of Parquet |
+| Row accounting | exact: every input row is kept, counted as left out, or in the dead-letter file |
+| Reproducibility | two full runs on different machines, all 6,429 output files byte-identical |
+| Independent check | 16.9 million station-days against GHCN-Daily, 89% of daily maxima within 1 C |
+| Compute | 125 jobs on free hosted runners, about 30 minutes wall-clock, no money spent |
+| Tests | 41, on real station files and crafted bad rows, plus a live sample run in CI |
+
+## System overview
+
+```mermaid
+flowchart LR
+  subgraph SRC["Public sources"]
+    ISD["NOAA Global Hourly<br/>711,411 CSV files, 1.47 TB"]
+    GHCN["GHCN-Daily<br/>second provider"]
+  end
+
+  subgraph JOB["One job per year, 125 jobs on free hosted runners"]
+    direction TB
+    INV["Inventory<br/>list files, pin checksums,<br/>plan changed partitions"]
+    BEAM["Beam pipeline<br/>parse, one report per hour,<br/>quality flags"]
+    WIN["Training windows<br/>72 h samples, split by station"]
+    XC["Cross-check<br/>Beam join on station and day"]
+    INV --> BEAM --> WIN
+    BEAM --> XC
+  end
+
+  subgraph OUT["Outputs per year"]
+    direction TB
+    AN["Analysis layer<br/>2.74 billion rows, 28.8 GB"]
+    TR["Training layer<br/>23.2 million samples, 8.4 GB"]
+    MAN["Run manifest and dead letters<br/>exact row accounting, checksums"]
+    REP["Agreement report<br/>16.9 million station-days"]
+  end
+
+  ISD --> INV
+  GHCN --> XC
+  BEAM --> AN
+  BEAM --> MAN
+  WIN --> TR
+  XC --> REP
+
+  AN --> HUB[("Dataset repository<br/>37.2 GB, one commit per year")]
+  TR --> HUB
+  MAN --> HUB
+  REP --> HUB
+  MAN --> REC["run-results branch<br/>records behind every number"]
+  TR --> LOAD["Batch loader<br/>numpy batches with masks"]
+```
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| Inventory | `src/obs_ingest/inventory.py` | Lists the source, records a checksum per file, picks the partitions to rebuild |
+| Provider adapter | `src/obs_ingest/adapters/` | Turns one provider's files into the common schema, with dead letters for bad rows |
+| Main pipeline | `src/obs_ingest/pipeline.py` | The Beam graph: one worker call per (year, station bucket) |
+| Dedup and quality control | `src/obs_ingest/transforms/` | One report per station and hour, flag bits per value |
+| Training windows | `src/obs_ingest/transforms/window.py` | 72-hour samples, split by station, normalisation statistics |
+| Cross-check | `src/obs_ingest/crosscheck.py` | A second Beam pipeline that joins the output with GHCN-Daily |
+| Publish | `src/obs_ingest/publish.py` | One commit per year to the dataset repository |
+| Loader | `src/obs_ingest/loader.py` | Reads the training layer as batches |
+| Orchestration | `.github/workflows/backfill.yml` | One job per year, records committed to the `run-results` branch |
+
+**Contents:** [What it does](#what-it-does) ·
+[Design](#design-in-one-paragraph) ·
+[Run it](#run-it) ·
+[Results](#results) ·
+[What broke so far](#what-broke-so-far) ·
+[Output schema](#output-schema) ·
+[Known limits](#known-limits)
+
+**Status.** The whole archive has been processed twice. Not yet done: a second provider in
+the main schema, merging station IDs that changed, and a scheduled incremental run (see
+Known limits for why). The published dataset is private for now.
+
+This is my first project with Apache Beam. It runs on free hosted runners, not on a managed
+cluster. Written with AI-assisted programming.
 
 ## What it does
 
