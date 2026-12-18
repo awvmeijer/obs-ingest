@@ -148,6 +148,8 @@ duckdb.sql("""
 - The cross-check covers United States stations and temperature only.
 - No model was trained on the training layer. The 72 hours, the 90 percent rule and the
   choice of variables are defaults, not tuned choices.
+- The second provider is added nightly from 12 December 2026 on. There is no history
+  before that date and no training layer for it.
 - The source bucket had no files for 2026 when this was built, and the 2025 files sampled
   were last written in October 2025.
 
